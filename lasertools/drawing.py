@@ -1,9 +1,11 @@
 """A tiny drawing model with DXF and SVG writers.
 
-Two layers, mapped to colours because RDWorks makes one layer per colour on
-DXF import:
-- CUT   (red, ACI 1): cut through.
-- SCORE (blue, ACI 5): labels, run at low power as a cut layer.
+Colours follow the repo convention (owner, 2026-12-21), because RDWorks
+makes one layer per colour on DXF import:
+- black (ACI 7): cut. Inner cuts and outlines share the colour; inner cuts
+  come first in the file.
+- red (ACI 1): engrave. Labels as filled outlines, for a scan layer.
+- blue (ACI 5): score (light cut). Reserved; nothing here uses it yet.
 """
 from __future__ import annotations
 
@@ -15,10 +17,12 @@ import ezdxf
 
 from .geometry import Point
 
-CUT = "CUT"
-SCORE = "SCORE"
-LAYER_COLOURS = {CUT: 1, SCORE: 5}
-SVG_COLOURS = {CUT: "#d00", SCORE: "#00c"}
+INNER = "CUT_INNER"
+OUTER = "CUT_OUTER"
+ETCH = "ENGRAVE"
+LAYER_COLOURS = {INNER: 7, OUTER: 7, ETCH: 1}
+SVG_COLOURS = {INNER: "#000", OUTER: "#000", ETCH: "#d00"}
+LAYER_ORDER = {ETCH: 0, INNER: 1, OUTER: 2}
 
 
 @dataclass
@@ -78,10 +82,10 @@ class Drawing:
         for name, colour in LAYER_COLOURS.items():
             doc.layers.add(name, color=colour)
         msp = doc.modelspace()
-        # Labels and inner features are listed before outer outlines so that
-        # a reader cutting in file order frees the part last. Colour is set on
-        # each entity too, since some importers ignore layer colours.
-        for s in sorted(self.shapes, key=lambda s: s.layer != SCORE):
+        # Etch, then inner cuts, then outlines, so a reader working in file
+        # order frees each part last. Colour is set on each entity too, since
+        # some importers ignore layer colours.
+        for s in sorted(self.shapes, key=lambda s: LAYER_ORDER[s.layer]):
             msp.add_polyline2d(s.points, close=s.closed, dxfattribs={"layer": s.layer, "color": LAYER_COLOURS[s.layer]})
         doc.saveas(path)
 
@@ -98,7 +102,16 @@ class Drawing:
             f'<g transform="translate({pad - x0:.3f},{h - pad + y0:.3f}) scale(1,-1)" fill="none" '
             'stroke-width="0.25" stroke-linejoin="round" stroke-linecap="round">',
         ]
+        etch = [s for s in self.shapes if s.layer == ETCH]
+        if etch:
+            # One even-odd path, so letter counters (the hole in an O) stay open.
+            dpath = " ".join(
+                "M" + " L".join(f"{x:.3f},{y:.3f}" for x, y in s.points) + " Z" for s in etch
+            )
+            lines.append(f'<path fill="{SVG_COLOURS[ETCH]}" fill-rule="evenodd" stroke="none" d="{dpath}"/>')
         for s in self.shapes:
+            if s.layer == ETCH:
+                continue
             pts = " ".join(f"{x:.3f},{y:.3f}" for x, y in s.points)
             tag = "polygon" if s.closed else "polyline"
             lines.append(f'<{tag} stroke="{SVG_COLOURS[s.layer]}" points="{pts}"/>')

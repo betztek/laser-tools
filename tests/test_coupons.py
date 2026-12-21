@@ -10,7 +10,7 @@ def _polys(path, layer="CUT"):
     doc = ezdxf.readfile(path)
     out = []
     for e in doc.modelspace().query("POLYLINE"):
-        if e.dxf.layer == layer:
+        if e.dxf.layer in ((layer,) if layer != "CUT" else ("CUT_INNER", "CUT_OUTER")):
             out.append(([(round(v.dxf.location.x, 6), round(v.dxf.location.y, 6)) for v in e.vertices], e.is_closed))
     return out
 

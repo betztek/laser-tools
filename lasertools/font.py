@@ -1,10 +1,18 @@
-"""Single-stroke label font, so labels are plain lines a laser can score.
+"""Label font. Glyphs are drawn as strokes, then thickened into filled
+outlines so RDWorks can scan-engrave them (a scan layer fills closed shapes;
+open lines give it nothing to fill).
 
 Glyphs live on a grid 6 units tall; most are 4 units wide.
 """
 from __future__ import annotations
 
-from .drawing import SCORE, Drawing
+from shapely.geometry import MultiLineString, Polygon
+from shapely.ops import unary_union
+
+from .drawing import ETCH, Drawing
+
+# Stroke width as a fraction of text height.
+STROKE = 0.14
 
 _BOX = [(0, 0), (4, 0), (4, 6), (0, 6), (0, 0)]
 GLYPHS: dict[str, tuple[float, list[list[tuple[float, float]]]]] = {
@@ -18,7 +26,7 @@ GLYPHS: dict[str, tuple[float, list[list[tuple[float, float]]]]] = {
     "7": (4, [[(0, 6), (4, 6), (1, 0)]]),
     "8": (4, [_BOX, [(0, 3), (4, 3)]]),
     "9": (4, [[(0, 0), (4, 0), (4, 6), (0, 6), (0, 3), (4, 3)]]),
-    ".": (1, [[(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]]),
+    ".": (1, [[(0.5, 0.3), (0.5, 0.7)]]),
     "-": (4, [[(0, 3), (4, 3)]]),
     "+": (4, [[(0, 3), (4, 3)], [(2, 1), (2, 5)]]),
     "/": (4, [[(0, 0), (4, 6)]]),
@@ -49,15 +57,31 @@ def text_width(text: str, height: float) -> float:
 
 
 def text(s: str, x: float, y: float, height: float) -> Drawing:
-    """Label with its lower-left corner at x, y. Unknown characters raise KeyError."""
-    d = Drawing()
+    """Filled label with the centre lines of its strokes starting at x, y.
+
+    The outline reaches STROKE * height / 2 beyond the stroke centre lines.
+    Unknown characters raise KeyError.
+    """
     u = height / 6
     cx = x
+    strokes = []
     for c in s.upper():
         if c not in GLYPHS:
             raise KeyError(f"no glyph for {c!r}; add one to lasertools/font.py")
-        w, strokes = GLYPHS[c]
-        for stroke in strokes:
-            d.add(SCORE, [(cx + px * u, y + py * u) for px, py in stroke])
+        w, glyph = GLYPHS[c]
+        for stroke in glyph:
+            strokes.append([(cx + px * u, y + py * u) for px, py in stroke])
         cx += (w + _GAP) * u
+    d = Drawing()
+    if not strokes:
+        return d
+    # Round caps and joins: mitres spike at sharp angles (K, R, the slashed 0).
+    # Three segments per quarter circle keeps the vertex count low.
+    ink = MultiLineString(strokes).buffer(STROKE * height / 2, quad_segs=3, cap_style="round", join_style="round")
+    ink = unary_union(ink)
+    polys = [ink] if isinstance(ink, Polygon) else list(ink.geoms)
+    for poly in sorted(polys, key=lambda p: p.bounds):
+        for ring in [poly.exterior, *poly.interiors]:
+            pts = [(round(px, 4), round(py, 4)) for px, py in ring.coords[:-1]]
+            d.add(ETCH, pts, closed=True)
     return d

@@ -74,10 +74,12 @@ def write_dxf(polylines, path: Path, origin=None) -> tuple[float, float]:
         doc = ezdxf.new("R12")
     finally:
         ezdxf.options.write_fixed_meta_data_for_testing = fixed
-    # RDWorks makes one layer per colour, so inner cuts (blue) can run before
-    # outer cuts (black/white) and etching (green) gets its own power.
-    layers = {"inner": ("CUT_INNER", 5), "outer": ("CUT_OUTER", 7),
-              "etch": ("ETCH", 3), "etch_deep": ("ETCH_DEEP", 4)}
+    # RDWorks makes one layer per colour. Repo convention (owner, 2026-12-21):
+    # black cut, red engrave, blue score. Inner cuts share black with the
+    # outlines; RDWorks' inner-first ordering runs them first. Deep etch keeps
+    # cyan so it can take its own power.
+    layers = {"inner": ("CUT_INNER", 7), "outer": ("CUT_OUTER", 7),
+              "etch": ("ENGRAVE", 1), "etch_deep": ("ENGRAVE_DEEP", 4)}
     for name, color in layers.values():
         doc.layers.add(name, color=color)
     msp = doc.modelspace()

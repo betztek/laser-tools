@@ -769,7 +769,7 @@ CUT_INNER
  70
 0
  62
-5
+7
   6
 Continuous
   0
@@ -789,11 +789,11 @@ LAYER
   5
 2F
   2
-ETCH
+ENGRAVE
  70
 0
  62
-3
+1
   6
 Continuous
   0
@@ -801,7 +801,7 @@ LAYER
   5
 30
   2
-ETCH_DEEP
+ENGRAVE_DEEP
  70
 0
  62
@@ -1063,7 +1063,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -1829,7 +1829,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -2595,7 +2595,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -3361,7 +3361,7 @@ D6
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -4127,7 +4127,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -4893,7 +4893,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -5659,7 +5659,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -6425,7 +6425,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -7191,7 +7191,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -7957,7 +7957,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -30391,7 +30391,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -31157,7 +31157,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -31923,7 +31923,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -32689,7 +32689,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -33455,7 +33455,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -34221,7 +34221,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -34987,7 +34987,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -35753,7 +35753,7 @@ POLYLINE
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -36519,7 +36519,7 @@ A1B
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10
@@ -37285,7 +37285,7 @@ A52
   8
 CUT_INNER
  62
-5
+7
  66
 1
  10

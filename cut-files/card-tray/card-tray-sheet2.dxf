@@ -769,7 +769,7 @@ CUT_INNER
  70
 0
  62
-5
+7
   6
 Continuous
   0
@@ -789,11 +789,11 @@ LAYER
   5
 2F
   2
-ETCH
+ENGRAVE
  70
 0
  62
-3
+1
   6
 Continuous
   0
@@ -801,7 +801,7 @@ LAYER
   5
 30
   2
-ETCH_DEEP
+ENGRAVE_DEEP
  70
 0
  62
