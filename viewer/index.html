@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box assembly viewer</title>
+<meta name="claude:search" content="A 3D viewer for laser-cut finger-joint boxes, built from the same geometry as the DXF cut files. Orbit the assembled box, hide single pieces or whole groups from a checkbox tree, slide the lid open and pull the parts apart in an exploded view. Looks like a small CAD assembly browser with kraft cardboard parts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#121417);--panel:light-dark(#ffffff,#1b1e23);--ink:light-dark(#17191c,#e9ebee);--mute:light-dark(#5d636b,#9aa1aa);--line:light-dark(#dfe2e6,#2b3038);--acc:light-dark(#1f5bd8,#6f9dff);--stage:light-dark(#e9ecef,#0d0f12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:18px 18px 28px}
+#stage{position:relative;background:var(--stage)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+h1{font-size:22px;line-height:1.1;font-weight:800;margin:0 0 4px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:18px 0 6px}
+.dims{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin:0}
+.dims dt{color:var(--mute)}.dims dd{margin:0;font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;min-height:44px}
+.ctl output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0}
+ul{list-style:none;margin:0;padding:0}
+.tree li{margin:0}
+.row{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none}
+.row:hover,.row.hl{background:light-dark(#eef2fb,#232a36)}
+.row .n{flex:1}
+.row .c{color:var(--mute);font-size:12px}
+.grp>.row{font-weight:600}
+.grp ul{padding-left:22px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600;font-size:18px}
+#msg{position:absolute;left:16px;bottom:14px;right:16px;color:var(--mute);font-size:13px;pointer-events:none}
+#tip{position:absolute;padding:4px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:13px;pointer-events:none;display:none;white-space:nowrap}
+.file{font-size:13px;color:var(--mute)}
+@media(max-width:760px){
+ main{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}
+ #stage{order:-1;height:56vh;position:sticky;top:0;z-index:1}
+ aside{border-right:0;border-top:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main>
+<aside>
+  <h1 id="title">Box assembly</h1>
+  <p class="sub" id="sub">Loading model…</p>
+  <dl class="dims" id="dims"></dl>
+  <h2>Motion</h2>
+  <div class="ctl"><label for="lid">Lid open</label><input id="lid" type="range" min="0" max="100" value="100"><output id="lidv">100%</output></div>
+  <div class="ctl"><label for="exp">Explode</label><input id="exp" type="range" min="0" max="100" value="0"><output id="expv">0%</output></div>
+  <h2>Parts</h2>
+  <ul class="tree" id="tree"></ul>
+  <div class="btns">
+    <button id="all" type="button">Show all</button>
+    <button id="fit" type="button">Reset view</button>
+  </div>
+  <h2>Model file</h2>
+  <p class="file">Drop a <code>.model.json</code> from <code>boxgen</code> on the view, or <label><input id="pick" type="file" accept=".json,application/json"> pick one</label>.</p>
+</aside>
+<div id="stage"><div id="drop">Drop model JSON</div><div id="tip"></div><div id="msg"></div></div>
+</main>
+<!--MODEL-->
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const IN = 25.4;
+const fmt = mm => mm < 2.54 ? `${(mm / IN).toFixed(3)} in (${mm.toFixed(2)} mm)` : `${(mm / IN).toFixed(2)} in (${mm.toFixed(1)} mm)`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const setBg = () => scene.background = new THREE.Color(getComputedStyle(stage).backgroundColor);
+setBg();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setBg);
+new MutationObserver(setBg).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 10000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-1, -2, 3);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6);
+fill.position.set(2, 1, 1);
+scene.add(fill);
+
+// Kraft tones, one per group, so groups read apart without a legend.
+const TONES = [0xc89f6c, 0xb5895a, 0xd8b98c, 0xa77b4f, 0xe0c9a4, 0x9c7450];
+let root = null, parts = [], groups = new Map(), model = null, center = new THREE.Vector3(), size = 1;
+
+function shapeOf(p) {
+  const s = new THREE.Shape(p.outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const h of p.holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  return s;
+}
+
+function load(m) {
+  if (!m || !Array.isArray(m.parts)) throw new Error('not a boxgen model file');
+  model = m;
+  if (root) scene.remove(root);
+  root = new THREE.Group();
+  parts = []; groups = new Map();
+  const t = m.thickness;
+  const edgeMat = new THREE.LineBasicMaterial({color: 0x4a3622, transparent: true, opacity: 0.55});
+  const ghostEdge = new THREE.LineBasicMaterial({color: 0x2d5fd0, transparent: true, opacity: 0.5});
+  const order = [];
+  for (const p of m.parts) if (!order.includes(p.group)) order.push(p.group);
+  for (const p of m.parts) {
+    const tone = p.ghost ? 0x5b8def : TONES[order.indexOf(p.group) % TONES.length];
+    const geo = new THREE.ExtrudeGeometry(shapeOf(p), {depth: p.depth || t, bevelEnabled: false, curveSegments: 4});
+    const mat = p.ghost
+      ? new THREE.MeshStandardMaterial({color: 0x5b8def, roughness: 0.6, transparent: true, opacity: 0.35, depthWrite: false})
+      : new THREE.MeshStandardMaterial({color: tone, roughness: 0.9, metalness: 0});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), p.ghost ? ghostEdge : edgeMat));
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.fromArray(p.matrix);
+    const holder = new THREE.Group();
+    holder.add(mesh);
+    root.add(holder);
+    holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder);
+    const part = {p, mesh, holder, tone, center: box.getCenter(new THREE.Vector3()), on: true};
+    mesh.userData.part = part;
+    parts.push(part);
+    if (!groups.has(p.group)) groups.set(p.group, []);
+    groups.get(p.group).push(part);
+  }
+  scene.add(root);
+  const box = new THREE.Box3();
+  parts.filter(pt => !pt.p.ghost).forEach(pt => box.expandByObject(pt.holder));
+  box.getCenter(center);
+  size = box.getSize(new THREE.Vector3()).length();
+  const dim = box.getSize(new THREE.Vector3());
+  $('title').textContent = m.meta?.name ? m.meta.name.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()) : (m.name || 'Box');
+  const cut = m.parts.filter(p => !p.ghost).length;
+  $('sub').textContent = `${m.generator || 'boxes.py'} · ${cut} cut parts${m.dxf ? ` on ${m.dxf.length} sheet${m.dxf.length > 1 ? 's' : ''}` : ''}`;
+  const rows = [
+    ['Outside', `${(dim.x / IN).toFixed(2)} × ${(dim.y / IN).toFixed(2)} × ${(dim.z / IN).toFixed(2)} in`],
+    ['', `${dim.x.toFixed(1)} × ${dim.y.toFixed(1)} × ${dim.z.toFixed(1)} mm`],
+    ['Inside', `${(m.inner.x / IN).toFixed(2)} × ${(m.inner.y / IN).toFixed(2)} × ${(m.inner.h / IN).toFixed(2)} in`],
+    ['', `${m.inner.x.toFixed(1)} × ${m.inner.y.toFixed(1)} × ${m.inner.h.toFixed(1)} mm`],
+    ['Material', fmt(t)],
+    ['Kerf', fmt(m.kerf)],
+  ];
+  if (m.dxf) rows.push(['Cut files', m.dxf.join(', ')]);
+  $('dims').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  buildTree();
+  update();
+  fitView();
+  $('msg').textContent = 'Drag to orbit · pinch or scroll to zoom · right-drag or two fingers to pan';
+}
+
+function buildTree() {
+  $('tree').innerHTML = [...groups].map(([g, ps], gi) => `
+    <li class="grp"><label class="row"><input type="checkbox" data-g="${gi}" checked><span class="sw" style="background:#${ps[0].tone.toString(16)}"></span><span class="n">${esc(g)}</span><span class="c">${ps.length}</span></label>
+    <ul>${ps.map(pt => `<li><label class="row" data-p="${parts.indexOf(pt)}"><input type="checkbox" data-p="${parts.indexOf(pt)}" checked><span class="n">${esc(pt.p.name)}</span></label></li>`).join('')}</ul></li>`).join('');
+}
+
+function syncGroups() {
+  [...groups.values()].forEach((ps, gi) => {
+    const box = document.querySelector(`input[data-g="${gi}"]`);
+    const n = ps.filter(p => p.on).length;
+    box.checked = n === ps.length;
+    box.indeterminate = n > 0 && n < ps.length;
+  });
+}
+
+$('tree').addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.g !== undefined) {
+    const ps = [...groups.values()][+el.dataset.g];
+    ps.forEach(p => { p.on = el.checked; document.querySelector(`input[data-p="${parts.indexOf(p)}"]`).checked = el.checked; });
+  } else if (el.dataset.p !== undefined) {
+    parts[+el.dataset.p].on = el.checked;
+  }
+  syncGroups();
+  update();
+});
+
+let hl = null;
+function highlight(part) {
+  if (hl === part) return;
+  if (hl) { hl.mesh.material.emissive.setHex(0); document.querySelector(`.row[data-p="${parts.indexOf(hl)}"]`)?.classList.remove('hl'); }
+  hl = part;
+  if (hl) { hl.mesh.material.emissive.setHex(0x1f3b80); document.querySelector(`.row[data-p="${parts.indexOf(hl)}"]`)?.classList.add('hl'); }
+}
+$('tree').addEventListener('pointerover', e => { const r = e.target.closest('.row[data-p]'); highlight(r ? parts[+r.dataset.p] : null); });
+$('tree').addEventListener('pointerleave', () => highlight(null));
+
+function update() {
+  const lid = $('lid').value / 100, ex = $('exp').value / 100;
+  $('lidv').textContent = `${$('lid').value}%`;
+  $('expv').textContent = `${$('exp').value}%`;
+  if (!model) return;
+  const L = model.lid || {};
+  const dir = new THREE.Vector3(...(L.dir || [0, 0, 0]));
+  for (const pt of parts) {
+    const off = pt.center.clone().sub(center).multiplyScalar(ex * 1.2);
+    if (pt.p.group === L.group) off.add(dir.clone().multiplyScalar(lid * (L.travel || 0)));
+    pt.holder.position.copy(off);
+    pt.holder.visible = pt.on;
+  }
+}
+$('lid').addEventListener('input', update);
+$('exp').addEventListener('input', update);
+$('all').addEventListener('click', () => {
+  parts.forEach(p => p.on = true);
+  document.querySelectorAll('#tree input').forEach(i => { i.checked = true; i.indeterminate = false; });
+  update();
+});
+
+function fitView() {
+  const b = new THREE.Box3();
+  parts.filter(pt => pt.on && !pt.p.ghost).forEach(pt => b.expandByObject(pt.holder));
+  const c = b.getCenter(new THREE.Vector3());
+  const r = b.getSize(new THREE.Vector3()).length() / 2;
+  const d = 1.15 * r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.min(1, camera.aspect);
+  camera.position.copy(c).add(new THREE.Vector3(0.55, -1, 0.65).normalize().multiplyScalar(d));
+  camera.near = size / 100; camera.far = size * 20; camera.updateProjectionMatrix();
+  controls.target.copy(c);
+  controls.update();
+}
+$('fit').addEventListener('click', fitView);
+
+// Hover a part in the view: name it and light its row.
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(parts.filter(p => p.on).map(p => p.mesh), false)[0];
+  const part = hit?.object.userData.part || null;
+  highlight(part);
+  const tip = $('tip');
+  if (part) { tip.style.display = 'block'; tip.textContent = part.p.name; tip.style.left = `${e.clientX - r.left + 14}px`; tip.style.top = `${e.clientY - r.top + 10}px`; }
+  else tip.style.display = 'none';
+});
+renderer.domElement.addEventListener('pointerleave', () => { highlight(null); $('tip').style.display = 'none'; });
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize);
+ro.observe(stage);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+// Model sources: embedded JSON, a dropped or picked file, or ?model=<url>.
+function readFile(f) { f.text().then(s => load(JSON.parse(s))).catch(err => $('sub').textContent = `Could not read ${f.name}: ${err.message}`); }
+$('pick').addEventListener('change', e => e.target.files[0] && readFile(e.target.files[0]));
+stage.addEventListener('dragover', e => { e.preventDefault(); $('drop').style.display = 'grid'; });
+stage.addEventListener('dragleave', () => $('drop').style.display = 'none');
+stage.addEventListener('drop', e => { e.preventDefault(); $('drop').style.display = 'none'; e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); });
+
+const embedded = document.getElementById('model');
+const url = new URLSearchParams(location.search).get('model') || '../cut-files/card-tray/card-tray.model.json';
+try {
+  if (embedded) load(JSON.parse(embedded.textContent));
+  else fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(load)
+    .catch(err => $('sub').textContent = `No model loaded (${url}: ${err.message}). Drop a .model.json file on the view.`);
+} catch (err) { $('sub').textContent = `Model error: ${err.message}`; }
+window.__viewer = {parts, get model() { return model; }, update, fitView, renderer, scene, camera};
+}
+</script>
+</body>
+</html>

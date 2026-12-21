@@ -12,7 +12,7 @@ test = ["pytest>=7"]
 lasertools = "lasertools.cli:main"
 
 [tool.setuptools]
-packages = ["lasertools"]
+packages = ["lasertools", "boxgen", "boxgen.assemblies", "boxgen.generators"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
