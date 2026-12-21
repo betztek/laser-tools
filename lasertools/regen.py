@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 COMMANDS: dict[str, list[str]] = {
     "cut-files/kerf-test.dxf": ["kerf-test"],
-    # Thickness is a placeholder until the stock is measured.
-    "cut-files/cardboard/fit-test-t4.00.dxf": ["fit-test", "--thickness", "4mm"],
+    # 0.19 in is the owner's placeholder until the stock is measured (owner, 2026-12-21).
+    "cut-files/cardboard/fit-test-t4.83.dxf": ["fit-test", "--thickness", "0.19in"],
 }
 
 

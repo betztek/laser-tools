@@ -2,7 +2,7 @@
 material: "Cardboard, single-wall corrugated"
 supplier_note: ""       # where it came from, enough to buy the same again
 thickness:
-  nominal: ""           # as sold, e.g. 1/8in
+  nominal: "0.19in"     # placeholder until the stock is chosen (owner, 2026-12-21)
   measured_mm: null     # calipers, average of several spots
   measured_on: null     # YYYY-MM-DD
 
