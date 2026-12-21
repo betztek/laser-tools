@@ -36,8 +36,11 @@ def main(argv=None):
     ap.add_argument("--slot-pitch", type=length, default=1 * IN, help="target distance between divider slots")
     ap.add_argument("--slot-depth", type=length, default=20, help="DividerTray Slot_depth, whole mm (default 20mm)")
     ap.add_argument("--slot-slack", type=float, default=0.2, help="DividerTray Slot_extra_slack, mm (default 0.2)")
-    ap.add_argument("--divider-style", choices=asm.STYLES, default="staggered",
-                    help="which DividerTray divider to cut (default staggered: full-thickness tabs, neighbours share a slot at different heights; owner wants full thickness, 2026-12-21)")
+    ap.add_argument("--divider-style", choices=asm.STYLES, default="full",
+                    help="which DividerTray divider to cut (default full: full-depth tabs for strength; "
+                         "neighbouring rows can't use the same slot, which is fine, owner 2026-12-21)")
+    ap.add_argument("--dividers", type=int, default=3,
+                    help="dividers per row to cut (default 3); every slot is still cut so they can move")
     ap.add_argument("--tag-height", type=length, default=0.5 * IN, help="label tag above the dividers (default 0.5in; 0 = stock dividers)")
     ap.add_argument("--lid-clearance", type=length, default=0.15 * IN, help="space between tag tops and the lid (default 0.15in)")
     ap.add_argument("--thickness", type=length, default=0.19 * IN)
@@ -71,7 +74,7 @@ def main(argv=None):
         gen_cls = TaggedDividerTray
     else:
         gen_cls = DividerTray
-    asm.options.update(divider_style=a.divider_style, card_w=a.card_width, card_h=a.card_height)
+    asm.options.update(divider_style=a.divider_style, dividers_per_row=a.dividers, card_w=a.card_width, card_h=a.card_height)
     meta = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in vars(a).items() if k != "out"}
     model = build(gen_cls, args, a.kerf, a.out, a.name, asm, meta)
     print(json.dumps({"parts": len([p for p in model["parts"] if not p.get("ghost")]), "dxf": model["dxf"],

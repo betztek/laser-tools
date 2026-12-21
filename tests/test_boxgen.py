@@ -97,7 +97,8 @@ def test_divider_tray_outside_size(tray):
 
 def test_tags_rise_above_the_dividers_and_alternate(tray):
     t = 0.19 * IN
-    row1 = [p for p in tray["parts"] if p["name"].startswith("Row 1 divider")]
+    row1 = sorted((p for p in tray["parts"] if p["name"].startswith("Row 1 divider")),
+                  key=lambda p: int(p["name"].split()[-1]))
     sides = []
     for p in row1:
         ys = [y for _, y in p["outer"]]
@@ -106,7 +107,7 @@ def test_tags_rise_above_the_dividers_and_alternate(tray):
         xs = [x for x, y in p["outer"] if y < -1]
         mid = (min(x for x, _ in p["outer"]) + max(x for x, _ in p["outer"])) / 2
         sides.append("left" if np.mean(xs) < mid else "right")
-    assert sides == ["left", "right"] * 4
+    assert sides == ["left", "right", "left"]
 
 
 def test_stock_divider_tray_without_tags(tmp_path):
@@ -119,11 +120,24 @@ def test_divider_tabs_sit_in_wall_slots(tray):
     # Between two slots a divider's side tabs run into the walls, so moving one
     # half a slot pitch must collide. Proves the tabs reach into the walls.
     bad = json.loads(json.dumps(tray))
-    d = next(p for p in bad["parts"] if p["name"] == "Row 2 divider 4")
+    d = next(p for p in bad["parts"] if p["name"] == "Row 2 divider 5")
     d["matrix"][13] += bad["meta"]["slot_pitch"] / 2
-    assert any("Row 2 divider 4" in pair for pair in check.overlaps(bad))
+    assert any("Row 2 divider 5" in pair for pair in check.overlaps(bad))
 
 
 def test_divider_tray_slots(tray):
+    # 3 dividers per row (owner, 2026-12-21); 8 slots per row at about 1 in pitch over 9.2 in.
     divs = [p for p in tray["parts"] if p["group"] == "Dividers"]
-    assert len(divs) == 3 * 8  # 8 slots per row at about 1 in pitch over 9.2 in
+    assert len(divs) == 3 * 3
+    side = next(p for p in tray["parts"] if p["name"] == "Sidepiece 3")
+    top = max(y for _, y in side["outer"])
+    # slot bottoms sit 20 mm (Slot_depth) below the wall top
+    xs = sorted(x for x, y in side["outer"] if abs(y - (top - 20)) < 0.01)
+    clusters = 1 + sum(1 for a, b in zip(xs, xs[1:]) if b - a > 10)
+    assert clusters == 8
+
+
+def test_full_tabs_in_neighbouring_rows_use_different_slots(tray):
+    rows = {r: {p["name"].split()[-1] for p in tray["parts"] if p["name"].startswith(f"Row {r} divider")}
+            for r in (1, 2, 3)}
+    assert not rows[1] & rows[2] and not rows[2] & rows[3]

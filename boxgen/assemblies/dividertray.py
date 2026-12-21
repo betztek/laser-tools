@@ -6,7 +6,8 @@ Placement maths as in ``cardbox.py``: P = origin + u*U + v*V + w*W, W = U x V.
 
 DividerTray draws four divider styles, one of each per row (TaggedDividerTray
 draws each twice: tag left, tag right). ``select`` keeps the chosen style and
-repeats it for every slot, tags alternating, so the DXF holds what gets cut.
+repeats it for the slots that get a divider, tags alternating, so the DXF
+holds what gets cut.
 """
 
 from __future__ import annotations
@@ -19,7 +20,23 @@ TRAY, LID, DIV, CARDS = "Tray", "Lid", "Dividers", "Cards (not cut)"
 STYLES = ("onepiece", "full", "half", "staggered")  # DividerTray render order
 
 # Set by the maker before build(); module-level so build() stays generic.
-options = {"divider_style": "staggered", "card_w": 63.5, "card_h": 88.9, "fill": 0.7}
+options = {"divider_style": "full", "dividers_per_row": 3, "card_w": 63.5, "card_h": 88.9, "fill": 0.7}
+
+
+def divider_slots(gen, row):
+    """Slot indices that get a divider in this row (the rest stay free for moving them).
+
+    Spread evenly; with full-thickness tabs, neighbouring rows are offset by
+    one slot because two full tabs can't share a slot in a middle wall.
+    """
+    n_slots = len(slot_centres(gen))
+    c = options["dividers_per_row"]
+    if c is None or c >= n_slots:
+        return list(range(n_slots))
+    idx = [round((j + 1) * n_slots / (c + 1)) - 1 for j in range(c)]
+    if options["divider_style"] == "full" and row % 2:
+        idx = [min(i + 1, n_slots - 1) for i in idx]
+    return idx
 
 
 def _p(group, origin, U, V):
@@ -70,12 +87,13 @@ def select(gen, walls):
     i = STYLES.index(style)
     start = 0 if style == "onepiece" else per * (1 + (i - 1) * n)
     out = default_names(others)
-    for k in range(len(slot_centres(gen))):
-        alt = k % per  # alternate tag side slot by slot
-        if style == "onepiece":
-            out.append((f"Divider {k + 1}", divs[start + alt]))
-        else:
-            out += [(_divider_label(r, k), divs[start + per * r + alt]) for r in range(n)]
+    if style == "onepiece":
+        for j, k in enumerate(divider_slots(gen, 0)):
+            out.append((f"Divider {k + 1}", divs[start + j % per]))
+        return out
+    for r in range(n):
+        for j, k in enumerate(divider_slots(gen, r)):  # tags alternate left, right
+            out.append((_divider_label(r, k), divs[start + per * r + j % per]))
     return out
 
 
@@ -116,12 +134,14 @@ def placements(gen) -> dict:
         return {"group": DIV, "fit": fit}
 
     starts = row_starts(gen)
-    for k, yc in enumerate(slot_centres(gen)):
-        if options["divider_style"] == "onepiece":
-            pl[f"Divider {k + 1}"] = divider(x / 2, yc)
-        else:
-            for r, rs in enumerate(starts):
-                pl[_divider_label(r, k)] = divider(rs + gen.sx[r] / 2, yc)
+    yc = slot_centres(gen)
+    if options["divider_style"] == "onepiece":
+        for k in divider_slots(gen, 0):
+            pl[f"Divider {k + 1}"] = divider(x / 2, yc[k])
+    else:
+        for r, rs in enumerate(starts):
+            for k in divider_slots(gen, r):
+                pl[_divider_label(r, k)] = divider(rs + gen.sx[r] / 2, yc[k])
     return pl
 
 
