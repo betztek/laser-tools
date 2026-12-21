@@ -103,15 +103,14 @@ def _cut(pts, y):
     return sorted((g.bounds[0], g.bounds[2]) for g in getattr(band, "geoms", [band]))
 
 
-def test_tags_are_cut_from_the_divider_and_alternate(tray):
+def test_half_the_dividers_are_tagged_the_rest_stock(tray):
     t = 0.19 * IN
     h = (3.6 + 0.625) * IN
     tag_h = 0.625 * IN
     third = (2.75 * IN - 10) / 3  # a third of (row - 2 x (4 + 1) mm notch radii), about 0.79 in
-    clips = []
     row1 = sorted((p for p in tray["parts"] if p["name"].startswith("Row 1 divider")),
                   key=lambda p: int(p["name"].split()[-1]))
-    sides = []
+    kinds = []
     for p in row1:
         pts = p["outer"]
         ys = [y for _, y in pts]
@@ -119,23 +118,6 @@ def test_tags_are_cut_from_the_divider_and_alternate(tray):
         mid = (min(xs) + max(xs)) / 2
         # Drawn top down: nothing rises above the wall top (v = 0); dividers are wall height.
         assert min(ys) == pytest.approx(0, abs=0.01) and max(ys) == pytest.approx(h, abs=0.01)
-        # Across the tag band the tag stands with its side tab. Half the
-        # dividers (row 1: first and third) clip the other side's tab to the
-        # cut-down level; the rest keep it full height (owner, 2026-12-21).
-        segs = _cut(pts, 5)
-        a, b = max(segs, key=lambda s: s[1] - s[0])
-        sides.append("left" if (a + b) / 2 < mid else "right")
-        assert b - a == pytest.approx(third + t, abs=0.1)
-        clips.append(len(segs) == 1)
-        if len(segs) == 2:
-            assert segs[0 if sides[-1] == "right" else 1][1] - segs[0 if sides[-1] == "right" else 1][0] \
-                == pytest.approx(t, abs=0.1)
-        # The rest of the top is cut 0.625 in lower; just below it the cut-down
-        # third and its tab come back, beside the finger notch.
-        assert any(abs(y - tag_h) < 0.01 for _, y in pts)
-        # (plus the notch's 1 mm upper radius)
-        segs = _cut(pts, tag_h + 2)
-        assert len(segs) == 2 and all(r - l == pytest.approx(third + 1 + t, abs=0.1) for l, r in segs)
         # Finger notch bottoms out 0.25 in below the card tops (owner, 2026-12-21):
         # card tops are 0.625 + 0.1 in below the wall top; boxes.py takes whole mm.
         across = Polygon(pts).intersection(LineString([(mid, -1), (mid, h + 1)]))
@@ -144,8 +126,27 @@ def test_tags_are_cut_from_the_divider_and_alternate(tray):
         (a1, b1), = _cut(pts, 38)
         (a2, b2), = _cut(pts, 40)
         assert (b1 - a1) - (b2 - a2) == pytest.approx(2 * t, abs=0.01)
-    assert sides == ["left", "right", "left"]
-    assert clips == [True, False, True]
+        segs = _cut(pts, 5)
+        if len(segs) == 2:
+            # Stock: both flat thirds at wall height, each with its side tab
+            # (plus the notch's 1 mm upper radius, which starts at the top here).
+            assert all(r - l == pytest.approx(third + 1 + t, abs=0.1) for l, r in segs)
+            assert not any(abs(y - tag_h) < 0.01 for _, y in pts)
+            kinds.append("stock")
+            continue
+        # Tagged: only the tag and its side tab stand across the tag band; the
+        # rest of the top, with the other side tab, is cut 0.625 in lower.
+        (a, b), = segs
+        assert b - a == pytest.approx(third + t, abs=0.1)
+        assert any(abs(y - tag_h) < 0.01 for _, y in pts)
+        # just below the cut: both thirds with their tabs (plus the notch's 1 mm upper radius)
+        segs = _cut(pts, tag_h + 2)
+        assert len(segs) == 2 and all(r - l == pytest.approx(third + 1 + t, abs=0.1) for l, r in segs)
+        kinds.append("tag " + ("left" if (a + b) / 2 < mid else "right"))
+    # Alternate tagged and stock so both can be tried (owner, 2026-12-21).
+    assert kinds == ["tag left", "stock", "tag left"]
+    row2 = [p for p in tray["parts"] if p["name"].startswith("Row 2 divider")]
+    assert sum(len(_cut(p["outer"], 5)) == 1 for p in row2) == 1
 
 
 def test_lid_covers_the_finger_notches(tray):
