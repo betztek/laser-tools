@@ -12,10 +12,12 @@ still rests on the walls, and the tag stands ``tag_h`` above the rest. Every
 divider is drawn twice, tag on the left and tag on the right, so slots can
 alternate and the tags don't hide each other.
 
-Each is also drawn with the side tab on the cut-down side clipped to the
-cut-down level (owner, 2026-12-21): with the slots 0.75 in deeper, that tab
-still reaches well into its slot, and no thin post is left standing beside the
-cut. Order per row: full tab (tag left, tag right), clipped (left, right).
+A one-row divider (the full and half styles) has its side tab on the
+cut-down side clipped to the cut-down level (owner, 2026-12-21): with the
+slots 0.75 in deeper, that tab still reaches well into its slot, and no thin
+post is left standing beside the cut. Each row also gets a stock divider with
+no tag, so the two can be tried side by side. Order per row: stock, tagged
+(tag left), tagged (tag right).
 """
 
 from __future__ import annotations
@@ -62,6 +64,15 @@ class TaggedDividerTray(dt.DividerTray):
     def generate_divider(self, widths, height, move, **kw):
         if "only" in move.split():
             return super().generate_divider(widths, height, move, **kw)
+        if len(widths) == 1 and not kw.get("asymmetric_tabs"):
+            # One-row divider: stock (no tag), then tagged with the cut-side
+            # tab clipped, tag left and tag right (owner, 2026-12-21).
+            super().generate_divider(widths, height, move, **kw)
+            for side in ("left", "right"):
+                self.clipped_divider(widths[0], height, move, side,
+                                     kw.get("first_tab_width", 0), kw.get("second_tab_width", 0))
+            return
+        # Multi-row and staggered dividers: tag cut from the top, tabs stock.
         orig = dt.DividerNotchesEdge
         try:
             for side in ("left", "right"):
@@ -69,10 +80,6 @@ class TaggedDividerTray(dt.DividerTray):
                 super().generate_divider(widths, height, move, **kw)
         finally:
             dt.DividerNotchesEdge = orig
-        if len(widths) == 1 and not kw.get("asymmetric_tabs"):
-            for side in ("left", "right"):
-                self.clipped_divider(widths[0], height, move, side,
-                                     kw.get("first_tab_width", 0), kw.get("second_tab_width", 0))
 
     def clipped_divider(self, width, height, move, side, a, b):
         """Stock one-row divider outline, with the tab on the cut-down side

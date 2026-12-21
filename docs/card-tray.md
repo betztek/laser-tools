@@ -35,7 +35,7 @@ to see it assembled. The file opens straight from disk.
 | Tags | One third of the divider top kept at wall height, 0.79 in (20 mm) wide; the rest of the top is cut 0.625 in (16 mm) lower, level with the card tops. Left and right alternate slot by slot | `--tag-height`; `0` gives stock dividers |
 | Finger notches | Walls and dividers, 25 mm (0.98 in) below the wall top: 0.25 in past the card tops. 4 mm bottom radius (stock: 15 mm, 8 mm) | `--notch-depth`, `--notch-radius` |
 | Lid | Stock over-the-top lid, resting on the walls; the tags stop level with the wall top. Skirt 1.23 in (31.4 mm), 0.25 in past the finger notch bottoms so it hides them (owner, 2026-12-21) | `--lid-cover` sets `Lid_height` (stock 4 x thickness) |
-| Clipped tabs | Half the dividers have the side tab on the cut-down side clipped to the cut-down level, the rest keep it full height, so both can be tried (owner, 2026-12-21). Row 1 and 3: first and third clipped; row 2: middle one | `--clip half` (or `none`, `all`) |
+| Tagged vs stock | Half the dividers are tagged (side tab on the cut-down side clipped), the rest are stock DividerTray dividers with no tag, so both can be tried (owner, 2026-12-21). Rows 1 and 3: first and third tagged; row 2: the middle one | `--mix half` (or `all`) |
 | Closed box | 9.41 x 10.00 x 4.61 in (239 x 254 x 117 mm) | |
 
 **Tag size.** Each tag is the flat third of the divider top beside the
@@ -49,7 +49,8 @@ third stands alone above the cut, a thin post 0.19 x 0.625 in held only at
 its foot. The clipped version starts that tab at the cut-down level, so it
 sits 23 mm (0.91 in) deep in its 39 mm slot; the tag side's tab sits the full
 39 mm. This is part of the owner-approved tag change in
-`boxgen/tagged_dividertray.py`.
+`boxgen/tagged_dividertray.py`. The unclipped tagged divider (tag cut, tab left as a
+post) is no longer cut.
 
 The walls and dividers have finger notches on top. These are DividerTray's
 `notches_in_wall` and `Notch_*` settings.

@@ -47,9 +47,9 @@ def main(argv=None):
     ap.add_argument("--tag-height", type=length, default=0.625 * IN,
                     help="tag above the rest of the divider and the cards; walls grow by the same "
                          "(default 0.625in; 0 = stock dividers)")
-    ap.add_argument("--clip", choices=("none", "all", "half"), default="half",
-                    help="clip the side tab on the cut-down side of the divider to the cut-down level; "
-                         "default half: alternate clipped and full tabs to try both (owner, 2026-12-21)")
+    ap.add_argument("--mix", choices=("all", "half"), default="half",
+                    help="which dividers get the label tag (its cut-side tab clipped to the cut-down level); "
+                         "default half: alternate with stock dividers to try both (owner, 2026-12-21)")
     ap.add_argument("--lid-cover", type=length, default=0.25 * IN,
                     help="how far the lid skirt reaches past the finger notch bottoms (default 0.25in)")
     ap.add_argument("--notch-depth", type=int, default=None,
@@ -94,7 +94,7 @@ def main(argv=None):
         gen_cls = TaggedDividerTray
     else:
         gen_cls = DividerTray
-    asm.options.update(clip=a.clip if a.tag_height > 0 else "none", divider_style=a.divider_style, dividers_per_row=a.dividers, card_w=a.card_width, card_h=a.card_height)
+    asm.options.update(mix=a.mix, divider_style=a.divider_style, dividers_per_row=a.dividers, card_w=a.card_width, card_h=a.card_height)
     meta = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in vars(a).items() if k != "out"}
     model = build(gen_cls, args, a.kerf, a.out, a.name, asm, meta)
     print(json.dumps({"parts": len([p for p in model["parts"] if not p.get("ghost")]), "dxf": model["dxf"],

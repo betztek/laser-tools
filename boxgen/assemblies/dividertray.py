@@ -20,7 +20,7 @@ TRAY, LID, DIV, CARDS = "Tray", "Lid", "Dividers", "Cards (not cut)"
 STYLES = ("onepiece", "full", "half", "staggered")  # DividerTray render order
 
 # Set by the maker before build(); module-level so build() stays generic.
-options = {"divider_style": "full", "dividers_per_row": 3, "clip": "half", "card_w": 63.5, "card_h": 88.9, "fill": 0.7}
+options = {"divider_style": "full", "dividers_per_row": 3, "mix": "half", "card_w": 63.5, "card_h": 88.9, "fill": 0.7}
 
 
 def divider_slots(gen, row):
@@ -82,20 +82,21 @@ def select(gen, walls):
     others = [w for w in walls if w.label != "Divider"]
     divs = [w for w in walls if w.label == "Divider"]
     n = len(gen.sx)
-    # tagged: full tab (left, right), then clipped tab (left, right)
+    # tagged: stock divider, then tagged with clipped tab (tag left, tag right)
     tagged = hasattr(gen, "tag_h")
-    per = 4 if tagged else 1
+    per = 3 if tagged else 1
     style = options["divider_style"]
     i = STYLES.index(style)
-    # Drawings per divider: the one-piece divider only clips when it is a
-    # single row; staggered (asymmetric) tabs are never clipped.
-    counts = {"onepiece": (4 if n == 1 else 2) if tagged else 1,
+    # Drawings per divider: a one-row one-piece divider is drawn like the
+    # others; otherwise one-piece and staggered draw tag left, tag right.
+    counts = {"onepiece": (3 if n == 1 else 2) if tagged else 1,
               "full": per * n, "half": per * n, "staggered": (2 if tagged else 1) * n}
     start = sum(counts[st] for st in STYLES[:i])
     out = default_names(others)
     if style == "onepiece":
         for j, k in enumerate(divider_slots(gen, 0)):
-            out.append((f"Divider {k + 1}", divs[start + (j % 2 if tagged else 0)]))
+            v = (j % 2 + (n == 1)) if tagged else 0
+            out.append((f"Divider {k + 1}", divs[start + v]))
         return out
     if style == "staggered":
         per = 2 if tagged else 1
@@ -105,15 +106,16 @@ def select(gen, walls):
         return out
     for r in range(n):
         for j, k in enumerate(divider_slots(gen, r)):  # tags alternate left, right
-            v = (j % 2 + 2 * clipped(r, j)) if tagged else 0
+            v = (1 + j % 2 if tagged_here(r, j) else 0) if tagged else 0
             out.append((_divider_label(r, k), divs[start + per * r + v]))
     return out
 
 
-def clipped(row, j):
-    """Whether this divider gets the clipped side tab: "none", "all" or "half"
-    (alternating, so both kinds can be tried, owner 2026-12-21)."""
-    mode = options["clip"]
+def tagged_here(row, j):
+    """Whether this divider gets the label tag (with its clipped tab) or is
+    stock: "all", or "half" alternating with stock ones so both can be
+    tried (owner, 2026-12-21)."""
+    mode = options["mix"]
     return mode == "all" or (mode == "half" and (row * options["dividers_per_row"] + j) % 2 == 0)
 
 
