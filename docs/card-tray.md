@@ -18,7 +18,10 @@ to see it assembled. The file opens straight from disk.
   Three dividers per row; every slot is still cut so they can be moved.
   Dividers in neighbouring rows not lining up is fine (owner, 2026-12-21).
 - Use stock boxes.py generators. No custom geometry without asking.
-- Label tag on the dividers: approved as the one custom change.
+- Label tag on the dividers: approved as the one custom change. Tags are
+  formed by cutting down the rest of the divider top, with walls tall enough
+  that the lid sits on the walls. Deep finger notches that reach past the
+  card tops (owner, 2026-12-21).
 
 ## What the generator gives
 
@@ -27,15 +30,18 @@ to see it assembled. The file opens straight from disk.
 | Rows | 3 x 2.75 in (70 mm) | `--rows`, `--row-clearance` (DividerTray `sx`) |
 | Slots | 8 per row, about 1.05 in (27 mm) apart | `--slot-pitch` sets the target; DividerTray `sy` |
 | Slot depth | 20 mm (0.79 in) | `--slot-depth` (`Slot_depth`) |
-| Walls | Card height + 0.1 in = 3.6 in (91 mm) | `--height-clearance` (`h`) |
+| Walls | Card height + 0.1 in + tag = 4.23 in (107 mm) | `--height-clearance`, `--tag-height` (`h`) |
 | Dividers | 3 per row, full-thickness tabs, in slots 2, 4, 6 (middle row 3, 5, 7) | `--dividers`, `--divider-style` |
-| Tags | 0.5 in (13 mm) tall, about 0.6 in (15 mm) wide, alternating left and right slot by slot | `--tag-height`; `0` gives stock dividers |
-| Lid | Over the top, full depth: the skirt stands on the table and the top clears the tags by 0.15 in (4 mm) | `--lid-clearance` (sets `Lid_height`) |
-| Closed box | 9.41 x 10.00 x 4.63 in (239 x 254 x 118 mm) | |
+| Tags | One third of the divider top kept at wall height, 0.79 in (20 mm) wide; the rest of the top is cut 0.625 in (16 mm) lower, level with the card tops. Left and right alternate slot by slot | `--tag-height`; `0` gives stock dividers |
+| Finger notches | Walls and dividers, 25 mm (0.98 in) below the wall top: 0.25 in past the card tops. 4 mm bottom radius (stock: 15 mm, 8 mm) | `--notch-depth`, `--notch-radius` |
+| Lid | Stock over-the-top lid, resting on the walls; the tags stop level with the wall top | `Lid_height` (stock 4 x thickness) |
+| Closed box | 9.41 x 10.00 x 4.61 in (239 x 254 x 117 mm) | |
 
-**Tag size.** Each tag fills the flat third of the divider top beside the
-finger notch. That leaves about 0.6 in of width for an engraved label. A
-smaller notch (`Notch_lower_radius`, `Notch_upper_radius`) gives wider tags.
+**Tag size.** Each tag is the flat third of the divider top beside the
+finger notch. A smaller notch radius gives a wider tag: the width is
+(row width - 2 x (notch radius + 1 mm)) / 3. The tag is cut out of a
+wall-height divider rather than added on top, so the lid rests on the walls,
+not the tags (owner, 2026-12-21).
 
 The walls and dividers have finger notches on top. These are DividerTray's
 `notches_in_wall` and `Notch_*` settings.

@@ -15,6 +15,7 @@ import json
 import ezdxf
 import numpy as np
 import pytest
+from shapely.geometry import LineString, Polygon
 
 from boxgen import check, make_cardbox, make_divider_tray
 from boxgen.build import TABLE_MM
@@ -91,22 +92,37 @@ def test_divider_tray_outside_size(tray):
     lo, hi = check.bounds(tray)
     tray_x = 3 * 2.75 * IN + 4 * t
     # overthetop lid adds a wall and DividerTray's default 0.1 t play; walls are
-    # card + 0.1 in; the lid top clears the 0.5 in tags by 0.15 in.
-    assert np.allclose(hi - lo, [tray_x + 2 * t + 0.1 * t, 10 * IN, (3.6 + 0.5 + 0.15) * IN + 2 * t], atol=0.01)
+    # card + 0.1 in + the 0.625 in tag, and the lid top rests on them.
+    assert np.allclose(hi - lo, [tray_x + 2 * t + 0.1 * t, 10 * IN, (3.6 + 0.625) * IN + 2 * t], atol=0.01)
 
 
-def test_tags_rise_above_the_dividers_and_alternate(tray):
+def test_tags_are_cut_from_the_divider_and_alternate(tray):
     t = 0.19 * IN
+    h = (3.6 + 0.625) * IN
     row1 = sorted((p for p in tray["parts"] if p["name"].startswith("Row 1 divider")),
                   key=lambda p: int(p["name"].split()[-1]))
     sides = []
     for p in row1:
-        ys = [y for _, y in p["outer"]]
-        # dividers are drawn top down: the tag is the part above v = 0
-        assert -min(ys) == pytest.approx(0.5 * IN, abs=0.01)
-        xs = [x for x, y in p["outer"] if y < -1]
-        mid = (min(x for x, _ in p["outer"]) + max(x for x, _ in p["outer"])) / 2
-        sides.append("left" if np.mean(xs) < mid else "right")
+        pts = p["outer"]
+        ys = [y for _, y in pts]
+        xs = [x for x, _ in pts]
+        # Drawn top down: nothing rises above the wall top (v = 0); dividers are wall height.
+        assert min(ys) == pytest.approx(0, abs=0.01) and max(ys) == pytest.approx(h, abs=0.01)
+        # Cut across the tag band: one side tab alone, and the other side tab joined to the tag.
+        band = Polygon(pts).intersection(LineString([(min(xs) - 1, 5), (max(xs) + 1, 5)]))
+        segs = sorted((g.bounds[0], g.bounds[2]) for g in getattr(band, "geoms", [band]))
+        assert len(segs) == 2
+        lens = [b - a for a, b in segs]
+        mid = (min(xs) + max(xs)) / 2
+        sides.append("left" if lens[0] > lens[1] else "right")
+        # Tag width: a third of (row 2.75 in - 2 x (4 + 1) mm notch radii), about 0.79 in.
+        assert max(lens) - min(lens) == pytest.approx((2.75 * IN - 10) / 3, abs=0.05)
+        # The rest of the top is cut 0.625 in lower.
+        assert any(abs(y - 0.625 * IN) < 0.01 for _, y in pts)
+        # Finger notch bottoms out 0.25 in below the card tops (owner, 2026-12-21):
+        # card tops are 0.625 + 0.1 in below the wall top; boxes.py takes whole mm.
+        across = Polygon(pts).intersection(LineString([(mid, -1), (mid, h + 1)]))
+        assert across.bounds[1] == pytest.approx(round((0.725 + 0.25) * IN), abs=0.01)
     assert sides == ["left", "right", "left"]
 
 

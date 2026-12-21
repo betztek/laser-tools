@@ -166,7 +166,7 @@ def extras(gen) -> list[dict]:
 
 
 def lid_motion(gen) -> dict:
-    return {"group": LID, "dir": [0, 0, 1], "travel": round(gen.Lid_height * gen.thickness * 1.1, 2)}
+    return {"group": LID, "dir": [0, 0, 1], "travel": round(gen.Lid_height * gen.thickness + 40, 2)}
 
 
 def inner(gen) -> dict:
