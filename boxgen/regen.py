@@ -7,14 +7,14 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from . import make_card_file_box, standalone
+from . import make_divider_tray, standalone
 
 ROOT = Path(__file__).resolve().parent.parent
 
 # Defaults = the owner's spec: Pokemon cards 2.5 x 3.5 in, 0.19 in board as a
-# placeholder, about 10 x 10 in (owner, 2026-12-21).
+# placeholder, about 10 x 10 in, full-thickness divider tabs (owner, 2026-12-21).
 DESIGNS = {
-    "cut-files/card-file-box": (make_card_file_box, "card-file-box", []),
+    "cut-files/card-tray": (make_divider_tray, "card-tray", []),
 }
 
 

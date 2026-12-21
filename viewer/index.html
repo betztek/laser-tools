@@ -278,7 +278,7 @@ stage.addEventListener('dragleave', () => $('drop').style.display = 'none');
 stage.addEventListener('drop', e => { e.preventDefault(); $('drop').style.display = 'none'; e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); });
 
 const embedded = document.getElementById('model');
-const url = new URLSearchParams(location.search).get('model') || '../cut-files/card-file-box/card-file-box.model.json';
+const url = new URLSearchParams(location.search).get('model') || '../cut-files/card-tray/card-tray.model.json';
 try {
   if (embedded) load(JSON.parse(embedded.textContent));
   else fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(load)

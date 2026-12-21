@@ -15,6 +15,13 @@ box designs are fine. Ask the owner when unsure (owner, 2026-12-21).
 Before committing any file the owner sends (RDWorks library, exports), read
 all of it and strip or refuse what fails that rule.
 
+## Designs
+
+Use the stock, proven boxes.py generators for box designs. Change or add
+geometry only when no generator option can do it, and ask the owner first
+(owner, 2026-12-21). Tooling around the generators (capture, packing, 3D
+viewer, checks) is fine.
+
 ## Session start
 
 1. `git pull`. Read `docs/STATUS.md`.
@@ -35,7 +42,7 @@ pip install -r requirements.txt       # the SessionStart hook does this
 python -m pytest -q
 python -m lasertools.regen            # rewrite committed cut files after a generator change
 python -m lasertools --help
-python -m boxgen.regen                # rewrite cut-files/card-file-box/ after a boxgen or viewer change
+python -m boxgen.regen                # rewrite cut-files/card-tray/ after a boxgen or viewer change
 python -m boxgen.check <model.json>   # parts must not overlap in 3D
 ```
 
@@ -51,7 +58,7 @@ Checks pass before a PR is marked ready.
 - `tests/test_cut_files.py` byte-compares committed cut files with the generator.
   When it fails after an intended change, run `python -m lasertools.regen` and say
   in the PR what changed in the files and why.
-- `tests/test_boxgen_files.py` does the same for `cut-files/card-file-box/`
+- `tests/test_boxgen_files.py` does the same for `cut-files/card-tray/`
   (DXFs, model JSON, standalone `viewer.html`); fix with `python -m boxgen.regen`.
 - boxgen: a new box design needs a 3D placement for every wall in
   `boxgen/assemblies/`, and a test that `check.overlaps` is empty. The overlap

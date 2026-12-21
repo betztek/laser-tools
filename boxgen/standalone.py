@@ -1,6 +1,6 @@
 """Write a single-file copy of the viewer with a model embedded in it.
 
-    python -m boxgen.standalone cut-files/card-file-box/card-file-box.model.json out.html
+    python -m boxgen.standalone cut-files/card-tray/card-tray.model.json out.html
 
 The result opens straight from disk (no web server) and is what gets
 published as the shareable viewer page.

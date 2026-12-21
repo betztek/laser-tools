@@ -1,6 +1,6 @@
 """Physical checks on an assembled model: parts must not pass through each other.
 
-    python -m boxgen.check cut-files/card-file-box/card-file-box.model.json
+    python -m boxgen.check cut-files/card-tray/card-tray.model.json
 """
 
 from __future__ import annotations

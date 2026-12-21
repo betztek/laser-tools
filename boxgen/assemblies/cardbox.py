@@ -70,10 +70,17 @@ def placements(gen) -> dict[str, dict]:
             fronts.append(_p(rails, (start, t, 0), X, Z))
             backs.append(_p(rails, (start, y, 0), X, Z))
             start += s + t
-        pl["Front inlay"] = fronts
-        pl["Back inlay"] = backs
-    pl["Divider"] = dividers
+        pl.update(_numbered("Front inlay", fronts))
+        pl.update(_numbered("Back inlay", backs))
+    pl.update(_numbered("Divider", dividers))
     return pl
+
+
+def _numbered(label, entries):
+    """Same naming as build.default_names: a repeated label gets a number."""
+    if len(entries) == 1:
+        return {label: entries[0]}
+    return {f"{label} {i + 1}": e for i, e in enumerate(entries)}
 
 
 def lid_motion(gen) -> dict:

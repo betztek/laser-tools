@@ -1,8 +1,9 @@
 """Box generator checks: the assembled parts fit together and the cut files are sane.
 
 Expected sizes come from the design rules, not from the code's output:
-- card file box: Jeremy's spec (owner, 2026-12-21): 10 in footprint, rows of
-  card width + clearance, lid clearing the divider tags;
+- card tray: Jeremy's spec (owner, 2026-12-21): 10 in footprint, 3 rows of
+  card width + 0.25 in, walls card height + 0.1 in; boxes.py lids.py
+  "overthetop" (one more wall, 0.1 t play);
 - CardBox: boxes.py's own ``outside`` conversion in cardbox.py
   (inner y = outside y - 2t, inner h = outside h - 3t);
 - kerf: boxes.py usermanual, "burn": burn is half the kerf, every cut edge
@@ -15,7 +16,7 @@ import ezdxf
 import numpy as np
 import pytest
 
-from boxgen import check, make_card_file_box, make_cardbox
+from boxgen import check, make_cardbox, make_divider_tray
 from boxgen.build import TABLE_MM
 
 IN = 25.4
@@ -24,44 +25,6 @@ IN = 25.4
 def _model(tmp_path, maker, *args):
     maker.main([*args, "--out", str(tmp_path)])
     return json.loads(next(tmp_path.glob("*.model.json")).read_text())
-
-
-@pytest.fixture(scope="module")
-def cfb(tmp_path_factory):
-    return _model(tmp_path_factory.mktemp("cfb"), make_card_file_box)
-
-
-def test_card_file_box_parts_do_not_collide(cfb):
-    for f in (0.0, 0.5, 1.0):  # lid on, half lifted, off
-        assert check.overlaps(cfb, lid_open=f) == []
-
-
-def test_card_file_box_outside_size(cfb):
-    t, play = 0.19 * IN, 0.75
-    lo, hi = check.bounds(cfb)
-    rows_x = 3 * 2.75 * IN + 4 * t  # three 2.75 in rows, two outer and two inner walls
-    expect = [rows_x + 2 * (play + t), 10 * IN, 3.5 * IN + 0.5 * IN + 0.15 * IN + 2 * t]
-    assert np.allclose(hi - lo, expect, atol=0.01)
-
-
-def test_dividers_and_tags(cfb):
-    t = 0.19 * IN
-    divs = [p for p in cfb["parts"] if "divider" in p["name"]]
-    assert len(divs) == 9
-    for p in divs:
-        xs = [a for a, _ in p["outer"]]
-        ys = [b for _, b in p["outer"]]
-        assert max(xs) - min(xs) == pytest.approx(2.75 * IN - 1.5, abs=0.01)  # 0.75 mm play per side
-        assert max(ys) - min(ys) == pytest.approx(3.5 * IN + 0.5 * IN, abs=0.01)  # card + tag
-    tags = {p["name"].split("(")[1].split()[0] for p in divs}
-    assert tags == {"left", "center", "right"}
-
-
-def test_overlap_check_catches_a_misplaced_wall(cfb):
-    bad = json.loads(json.dumps(cfb))
-    wall = next(p for p in bad["parts"] if p["name"] == "Row wall 1")
-    wall["matrix"][12] += 0.19 * IN  # push it one thickness into the row next door
-    assert check.overlaps(bad) != []
 
 
 @pytest.mark.parametrize("opening", ["front", "right"])
@@ -84,7 +47,7 @@ def _dxf_parts(path):
 
 
 def test_dxf_sheets_fit_the_table(tmp_path):
-    make_card_file_box.main(["--out", str(tmp_path)])
+    make_divider_tray.main(["--out", str(tmp_path)])
     files = sorted(tmp_path.glob("*.dxf"))
     assert files
     for f in files:
@@ -97,11 +60,11 @@ def test_dxf_sheets_fit_the_table(tmp_path):
 
 
 def test_kerf_grows_each_outline_by_the_kerf(tmp_path):
-    # One-row box so the outline is easy to find: the largest outline is the lid top.
+    # One-row tray: the largest outline is the lid top.
     sizes = {}
     for kerf in (0.0, 0.4):
         d = tmp_path / str(kerf)
-        make_card_file_box.main(["--rows", "1", "--dividers", "0", "--kerf", str(kerf), "--out", str(d)])
+        make_divider_tray.main(["--rows", "1", "--kerf", str(kerf), "--out", str(d)])
         best = None
         for f in d.glob("*.dxf"):
             for layer, _, p in _dxf_parts(f):
@@ -111,3 +74,56 @@ def test_kerf_grows_each_outline_by_the_kerf(tmp_path):
                         best = span
         sizes[kerf] = best
     assert np.allclose(sizes[0.4] - sizes[0.0], [0.4, 0.4], atol=0.01)
+
+
+@pytest.fixture(scope="module")
+def tray(tmp_path_factory):
+    return _model(tmp_path_factory.mktemp("tray"), make_divider_tray)
+
+
+def test_divider_tray_parts_do_not_collide(tray):
+    for f in (0.0, 1.0):
+        assert check.overlaps(tray, lid_open=f) == []
+
+
+def test_divider_tray_outside_size(tray):
+    t = 0.19 * IN
+    lo, hi = check.bounds(tray)
+    tray_x = 3 * 2.75 * IN + 4 * t
+    # overthetop lid adds a wall and DividerTray's default 0.1 t play; walls are
+    # card + 0.1 in; the lid top clears the 0.5 in tags by 0.15 in.
+    assert np.allclose(hi - lo, [tray_x + 2 * t + 0.1 * t, 10 * IN, (3.6 + 0.5 + 0.15) * IN + 2 * t], atol=0.01)
+
+
+def test_tags_rise_above_the_dividers_and_alternate(tray):
+    t = 0.19 * IN
+    row1 = [p for p in tray["parts"] if p["name"].startswith("Row 1 divider")]
+    sides = []
+    for p in row1:
+        ys = [y for _, y in p["outer"]]
+        # dividers are drawn top down: the tag is the part above v = 0
+        assert -min(ys) == pytest.approx(0.5 * IN, abs=0.01)
+        xs = [x for x, y in p["outer"] if y < -1]
+        mid = (min(x for x, _ in p["outer"]) + max(x for x, _ in p["outer"])) / 2
+        sides.append("left" if np.mean(xs) < mid else "right")
+    assert sides == ["left", "right"] * 4
+
+
+def test_stock_divider_tray_without_tags(tmp_path):
+    m = _model(tmp_path, make_divider_tray, "--tag-height", "0")
+    assert m["generator"] == "DividerTray"
+    assert check.overlaps(m) == []
+
+
+def test_divider_tabs_sit_in_wall_slots(tray):
+    # Between two slots a divider's side tabs run into the walls, so moving one
+    # half a slot pitch must collide. Proves the tabs reach into the walls.
+    bad = json.loads(json.dumps(tray))
+    d = next(p for p in bad["parts"] if p["name"] == "Row 2 divider 4")
+    d["matrix"][13] += bad["meta"]["slot_pitch"] / 2
+    assert any("Row 2 divider 4" in pair for pair in check.overlaps(bad))
+
+
+def test_divider_tray_slots(tray):
+    divs = [p for p in tray["parts"] if p["group"] == "Dividers"]
+    assert len(divs) == 3 * 8  # 8 slots per row at about 1 in pitch over 9.2 in

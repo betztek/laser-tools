@@ -6,8 +6,8 @@ Updated: 2026-12-21
 
 Kerf and fit test generators, first cardboard sheets, and the material record
 layout are in. No material has been tested yet.
-Card file box (`docs/card-file-box.md`) is drawn at the 0.19 in placeholder,
-with a 3D viewer; not cut yet.
+Card tray (`docs/card-tray.md`, boxes.py DividerTray + label tags) is drawn
+at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 
 ## Next
 
@@ -17,9 +17,9 @@ with a 3D viewer; not cut yet.
       on kerf / 2; owner cuts it; record the chosen burn.
 - [ ] Commit the RDWorks parameter library once received and checked (`rdworks/`).
 - [ ] Next materials after cardboard: owner to name them.
-- [ ] Card file box: once thickness and kerf are measured, rerun
-      `python -m boxgen.make_card_file_box --thickness <t> --kerf <k>`, then the owner cuts it.
-- [ ] Card file box: owner to confirm no tilt (followers instead) and the label tags' size.
+- [ ] Card tray: once thickness and kerf are measured, set them in `boxgen/regen.py`,
+      run `python -m boxgen.regen`, then the owner cuts it.
+- [ ] Card tray: owner to check tag width (about 0.6 in) after the first cut.
 
 ## Blocked
 
@@ -36,5 +36,5 @@ with a 3D viewer; not cut yet.
 
 ## Done (recent)
 
-- 2026-12-21 Card file box generator, packed DXFs, 3D assembly viewer.
+- 2026-12-21 Card tray from DividerTray (tagged dividers), packed DXFs, 3D assembly viewer.
 - 2026-12-21 Kerf/fit generators, cardboard first-pass files, material records.

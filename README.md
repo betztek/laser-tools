@@ -6,7 +6,7 @@ Tools, configs and test patterns for laser work: a Boss LS1420 CO2 laser
 - `cut-files/`: ready-to-cut DXFs. [Kerf and fit tests](docs/kerf-and-fit-tests.md).
 - `materials/`: measured kerf, fit and layer settings per material.
 - `lasertools/`: the generators. `python -m lasertools --help`.
-- `boxgen/`: box designs built on [boxes.py](https://github.com/florianfesti/boxes), with packed DXFs and a 3D assembly viewer (`viewer/`). First design: [card file box](docs/card-file-box.md).
+- `boxgen/`: box designs built on [boxes.py](https://github.com/florianfesti/boxes), with packed DXFs and a 3D assembly viewer (`viewer/`). First design: [card tray](docs/card-tray.md) (DividerTray).
 - `rdworks/`: RDWorks parameter library backups.
 
 Passing tests prove the files have the intended geometry, nothing more. The

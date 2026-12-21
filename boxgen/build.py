@@ -109,10 +109,25 @@ def wall_shapes(wall):
     return {"outer": r(outer), "holes": [r(h) for h in holes]}
 
 
+def default_names(walls):
+    """(name, wall) pairs; repeated labels get a number."""
+    counts: dict[str, int] = {}
+    for w in walls:
+        counts[w.label] = counts.get(w.label, 0) + 1
+    seen: dict[str, int] = {}
+    out = []
+    for w in walls:
+        seen[w.label] = seen.get(w.label, 0) + 1
+        out.append((f"{w.label} {seen[w.label]}" if counts[w.label] > 1 else w.label, w))
+    return out
+
+
 def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, meta: dict) -> dict:
-    """``asm`` is an assembly module: placements, extras, lid_motion, inner, matrix."""
+    """``asm`` is an assembly module: placements, extras, lid_motion, inner, matrix,
+    and optionally select(gen, walls) -> [(name, wall)] to choose and repeat parts."""
     out_dir.mkdir(parents=True, exist_ok=True)
     burn = kerf_mm / 2  # boxes.py usermanual "burn": half the kerf width
+    select = getattr(asm, "select", lambda g, ws: default_names(ws))
 
     # Pass 1: cut files, kerf-compensated.
     gen, walls, sheet, svg = capture.run(generator_cls, args + ["--burn", str(burn)])
@@ -121,7 +136,12 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
     svg = re.sub(rb"Creation date: [^\n<]*", b"", svg)
     svg = re.sub(rb"<dc:date>[^<]*</dc:date>", b"", svg)
     (out_dir / f"{name}.svg").write_bytes(svg)
-    sheets = pack(walls)
+    in_walls = {id(w.part) for w in walls}
+    stray = [p for p in gen.surface.parts if id(p) not in in_walls
+             and any(capture.kind(q.params) for q in p.pathes)]
+    if stray:
+        raise ValueError("generator drew parts outside Boxes.move; packing would drop them")
+    sheets = pack([w for _, w in select(gen, walls)])
     for old in out_dir.glob(f"{name}*.dxf"):
         old.unlink()
     dxf_files = []
@@ -129,29 +149,18 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
         f = out_dir / (f"{name}.dxf" if len(sheets) == 1 else f"{name}-sheet{i}.dxf")
         write_dxf(sh, f, origin=(0, 0))
         dxf_files.append(f.name)
-    in_walls = {id(w.part) for w in walls}
-    stray = [p for p in gen.surface.parts if id(p) not in in_walls
-             and any(capture.kind(q.params) for q in p.pathes)]
-    if stray:
-        raise ValueError("generator drew parts outside rectangularWall; packing would drop them")
 
     # Pass 2: nominal geometry (burn 0) = the size of the part after cutting.
     gen0, walls0, _, _ = capture.run(generator_cls, args + ["--burn", "0"])
     pl = asm.placements(gen0)
-    used: dict[str, int] = {}
     parts, unplaced = [], []
-    for w in walls0:
-        entry = pl.get(w.label)
-        if isinstance(entry, list):
-            i = used.get(w.label, 0)
-            used[w.label] = i + 1
-            entry = entry[i] if i < len(entry) else None
-            label = f"{w.label} {i + 1}" if len([x for x in walls0 if x.label == w.label]) > 1 else w.label
-        else:
-            label = w.label
+    for label, w in select(gen0, walls0):
+        entry = pl.get(label)
+        if entry is not None and "fit" in entry:
+            entry = entry["fit"](w)
         shape = wall_shapes(w)
         if entry is None or shape is None:
-            unplaced.append(w.label)
+            unplaced.append(label)
             continue
         parts.append({
             "name": label,

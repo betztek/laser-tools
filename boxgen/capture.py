@@ -112,32 +112,49 @@ def sheet_polylines(surface):
 
 
 def run(generator_cls: type[Boxes], args: list[str]):
-    """Render a generator. Returns (generator, walls, sheet_polylines, svg_bytes)."""
+    """Render a generator. Returns (generator, walls, sheet_polylines, svg_bytes).
+
+    Every part placed with ``Boxes.move`` is captured, not only walls: a
+    ``rectangularWall`` gets its inner-rect frame, any other part (such as
+    DividerTray's dividers) the frame of its move box.
+    """
     walls: list[Wall] = []
     orig_wall = Boxes.rectangularWall
     orig_move = Boxes.move
-    pending: list[dict] = []
+    stack: list[dict] = []  # open parts, innermost last
+    wall_calls: list[dict] = []
 
     def move(self, x, y, where, before=False, label=""):
-        r = orig_move(self, x, y, where, before=before, label=label)
-        if before and not r and pending and pending[-1].get("matrix") is None:
-            pending[-1]["matrix"] = self.ctx._m
-            pending[-1]["part"] = self.surface._p
+        if before:
+            r = orig_move(self, x, y, where, before=True, label=label)
+            if not r:
+                stack.append({"matrix": self.ctx._m, "part": self.surface._p, "size": (x, y),
+                              "wall": wall_calls[-1] if wall_calls and wall_calls[-1].get("rec") is None else None})
+                if stack[-1]["wall"] is not None:
+                    stack[-1]["wall"]["rec"] = stack[-1]
+            return r
+        terms = (where or "").split()
+        rec = stack.pop() if stack and "only" not in terms else None
+        r = orig_move(self, x, y, where, before=False, label=label)
+        if rec is not None:
+            w = rec["wall"]
+            if w is not None:
+                origin = Affine.translation(w["es"][3].spacing(), w["es"][0].spacing() + self.burn)
+                walls.append(Wall(label or w["label"] or f"part{len(walls)}", w["x"], w["y"], w["edges"],
+                                  rec["matrix"] @ origin, rec["part"]))
+            else:
+                walls.append(Wall(label or f"part{len(walls)}", rec["size"][0], rec["size"][1], "",
+                                  rec["matrix"], rec["part"]))
         return r
 
     def rectangularWall(self, x, y, edges="eeee", *a, move=None, label="", **kw):
         es = [self.edges.get(e, e) for e in edges]
-        pending.append({"matrix": None})
+        wall_calls.append({"es": es, "x": x, "y": y, "label": label, "rec": None,
+                           "edges": "".join(e if isinstance(e, str) else (getattr(e, "char", None) or "?") for e in edges)})
         try:
-            orig_wall(self, x, y, edges, *a, move=move, label=label, **kw)
+            return orig_wall(self, x, y, edges, *a, move=move, label=label, **kw)
         finally:
-            rec = pending.pop()
-        if rec["matrix"] is not None:
-            # Empirically the wall's paths sit `burn` higher than the edge spacing
-            # alone predicts (x is symmetric), so add it to keep the inner rect at y=0.
-            origin = Affine.translation(es[3].spacing(), es[0].spacing() + self.burn)
-            walls.append(Wall(label or f"wall{len(walls)}", x, y, edges,
-                              rec["matrix"] @ origin, rec["part"]))
+            wall_calls.pop()
 
     Boxes.rectangularWall = rectangularWall
     Boxes.move = move
@@ -149,6 +166,7 @@ def run(generator_cls: type[Boxes], args: list[str]):
         gen.ctx.stroke()
         # Capture before close(): finish() re-maps every coordinate onto the page.
         sheet = sheet_polylines(gen.surface)
+        walls = [w for w in walls if any(kind(p.params) for p in w.part.pathes)]
         for w in walls:
             inv = ~w.matrix
             for p in w.part.pathes:
