@@ -35,7 +35,9 @@ def main(argv=None):
     ap.add_argument("--rows", type=int, default=3)
     ap.add_argument("--footprint", type=length, default=10 * IN, help="outside front-to-back length with the lid on")
     ap.add_argument("--slot-pitch", type=length, default=1 * IN, help="target distance between divider slots")
-    ap.add_argument("--slot-depth", type=length, default=20, help="DividerTray Slot_depth, whole mm (default 20mm)")
+    ap.add_argument("--slot-depth", type=length, default=20 + 0.75 * IN,
+                    help="DividerTray Slot_depth, rounded to whole mm (default 20mm + 0.75in = 39mm, so a "
+                         "clipped tab still sits deep in its slot, owner 2026-12-21)")
     ap.add_argument("--slot-slack", type=float, default=0.2, help="DividerTray Slot_extra_slack, mm (default 0.2)")
     ap.add_argument("--divider-style", choices=asm.STYLES, default="full",
                     help="which DividerTray divider to cut (default full: full-depth tabs for strength; "
@@ -45,6 +47,11 @@ def main(argv=None):
     ap.add_argument("--tag-height", type=length, default=0.625 * IN,
                     help="tag above the rest of the divider and the cards; walls grow by the same "
                          "(default 0.625in; 0 = stock dividers)")
+    ap.add_argument("--clip", choices=("none", "all", "half"), default="half",
+                    help="clip the side tab on the cut-down side of the divider to the cut-down level; "
+                         "default half: alternate clipped and full tabs to try both (owner, 2026-12-21)")
+    ap.add_argument("--lid-cover", type=length, default=0.25 * IN,
+                    help="how far the lid skirt reaches past the finger notch bottoms (default 0.25in)")
     ap.add_argument("--notch-depth", type=int, default=None,
                     help="finger notch depth below the wall top, whole mm (Notch_depth; stock 15). "
                          "Default: down to the card tops plus 0.25in, for fingers (owner, 2026-12-21)")
@@ -74,6 +81,8 @@ def main(argv=None):
         "--outside", "0", "--bottom", "1",
         "--Slot_depth", str(round(a.slot_depth)), "--Slot_extra_slack", str(a.slot_slack),
         "--Lid_style", "overthetop",
+        # Stock lid, skirt long enough to cover the finger notches (owner, 2026-12-21).
+        "--Lid_height", f"{(a.notch_depth + a.lid_cover) / t:.4f}",
         "--Notch_depth", str(a.notch_depth), "--Notch_lower_radius", str(a.notch_radius),
         "--Notch_upper_radius", "1",
         "--labels", "1", "--reference", "0",
@@ -85,7 +94,7 @@ def main(argv=None):
         gen_cls = TaggedDividerTray
     else:
         gen_cls = DividerTray
-    asm.options.update(divider_style=a.divider_style, dividers_per_row=a.dividers, card_w=a.card_width, card_h=a.card_height)
+    asm.options.update(clip=a.clip if a.tag_height > 0 else "none", divider_style=a.divider_style, dividers_per_row=a.dividers, card_w=a.card_width, card_h=a.card_height)
     meta = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in vars(a).items() if k != "out"}
     model = build(gen_cls, args, a.kerf, a.out, a.name, asm, meta)
     print(json.dumps({"parts": len([p for p in model["parts"] if not p.get("ghost")]), "dxf": model["dxf"],
