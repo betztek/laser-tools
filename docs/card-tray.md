@@ -79,9 +79,10 @@ python -m boxgen.regen        # rewrite the committed files after a code change
 python -m boxgen.check cut-files/card-tray/card-tray.model.json
 ```
 
-The cut files are R12 DXF in mm. They have two layers by colour: blue
-`CUT_INNER` for the finger holes and black/white `CUT_OUTER` for the outlines.
-In RDWorks, run the inner layer first. Parts are packed onto 20 x 14 in
+The cut files are R12 DXF in mm. All cuts are black (ACI 7): `CUT_INNER`
+for the finger holes, then `CUT_OUTER` for the outlines, in that order in the
+file. Engraving is red (repo convention, owner, 2026-12-21). In RDWorks, use
+inner-first cut ordering. Parts are packed onto 20 x 14 in
 sheets with a 5 mm (0.2 in) margin. Whether RDWorks imports R12 polylines
 cleanly is assumed, not yet confirmed. Kerf is a parameter: boxes.py's burn
 is kerf / 2.

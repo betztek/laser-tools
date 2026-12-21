@@ -40,3 +40,4 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 - 2026-12-21 Card tray: 39 mm slots, tagged clipped-tab dividers alternating with stock ones, lid skirt covers finger notches.
 - 2026-12-21 Card tray from DividerTray (tagged dividers), packed DXFs, 3D assembly viewer.
 - 2026-12-21 Kerf/fit generators, cardboard first-pass files, material records.
+- 2026-12-21 Repo colour convention: black cut, red engrave, blue score; labels engravable.

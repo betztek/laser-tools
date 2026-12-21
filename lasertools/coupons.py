@@ -2,7 +2,7 @@
 and read them. All lengths are millimetres."""
 from __future__ import annotations
 
-from .drawing import CUT, Drawing
+from .drawing import INNER, OUTER, Drawing
 from .font import text, text_width
 from .geometry import Point, offset_rectilinear
 
@@ -49,9 +49,9 @@ def comb() -> Drawing:
     x0, y0 = 5.0, 13.0
     for i in range(1, COMB_BARS):
         x = x0 + i * COMB_BAR_W
-        d.add(CUT, [(x, y0), (x, y0 + COMB_H)])
-    d.add(CUT, _rect(x0, y0, x0 + cav_w, y0 + COMB_H), closed=True)
-    d.add(CUT, _rect(0, 0, cav_w + 10, y0 + COMB_H + 5), closed=True)
+        d.add(INNER, [(x, y0), (x, y0 + COMB_H)])
+    d.add(INNER, _rect(x0, y0, x0 + cav_w, y0 + COMB_H), closed=True)
+    d.add(OUTER, _rect(0, 0, cav_w + 10, y0 + COMB_H + 5), closed=True)
     d.extend(text("KERF COMB", 5, 3.5, 6))
     return d
 
@@ -62,8 +62,8 @@ def square() -> Drawing:
     m = 10.0
     sx0, sy0 = m, 20.0
     d.extend(text("25.40", m, 6, 6))
-    d.add(CUT, _rect(sx0, sy0, sx0 + SQUARE, sy0 + SQUARE), closed=True)
-    d.add(CUT, _rect(0, 0, SQUARE + 2 * m, sy0 + SQUARE + m), closed=True)
+    d.add(INNER, _rect(sx0, sy0, sx0 + SQUARE, sy0 + SQUARE), closed=True)
+    d.add(OUTER, _rect(0, 0, SQUARE + 2 * m, sy0 + SQUARE + m), closed=True)
     return d
 
 
@@ -109,10 +109,10 @@ def finger_pair(burn: float, thickness: float, finger: float = 8.0, fingers: int
     lx = (length - text_width(label, 5)) / 2
     a = Drawing()
     a.extend(text(label, lx, 5.5, 5))
-    a.add(CUT, finger_plate(burn, thickness, finger, fingers, odd=True), closed=True)
+    a.add(OUTER, finger_plate(burn, thickness, finger, fingers, odd=True), closed=True)
     b = Drawing()
     b.extend(text(label, lx, 5.5, 5))
-    b.add(CUT, finger_plate(burn, thickness, finger, fingers, odd=False), closed=True)
+    b.add(OUTER, finger_plate(burn, thickness, finger, fingers, odd=False), closed=True)
     d.extend(a)
     d.extend(b, length + 2 * burn + SPACING, 0)
     return d
@@ -130,10 +130,10 @@ def slot_plate(burns: list[float], thickness: float, slot_len: float = 20.0) -> 
         d.extend(text(_fmt(b), 4, y + (max(thickness, 5.0) - 5) / 2, 5))
         ys = y + (max(thickness, 5.0) - thickness) / 2
         slot = _rect(sx0, ys, sx0 + slot_len, ys + thickness)
-        d.add(CUT, offset_rectilinear(slot, -b), closed=True)
+        d.add(INNER, offset_rectilinear(slot, -b), closed=True)
         y += row
     d.extend(text("SLOT T" + _fmt(thickness), 4, y, 5))
-    d.add(CUT, _rect(0, 0, width, y + 9), closed=True)
+    d.add(OUTER, _rect(0, 0, width, y + 9), closed=True)
     return d
 
 

@@ -65,6 +65,10 @@ Checks pass before a PR is marked ready.
   check is what proves a placement right; a picture alone isn't enough.
 - boxes.py is pinned to a commit in requirements.txt (no usable PyPI release).
   Its `burn` is kerf / 2 (boxes.py usermanual, "burn").
+- DXF colours, repo-wide (owner, 2026-12-21): black (ACI 7) cut, red (ACI 1) engrave,
+  blue (ACI 5) score. RDWorks makes one layer per colour. Labels are filled
+  outlines so a scan layer can engrave them. Writers: `lasertools/drawing.py`,
+  `boxgen/build.py`.
 - Internal units are mm (boxes.py and RDWorks use mm). Docs: imperial with metric
   in parentheses, never inside code blocks.
 - Test results go in `materials/<material>.yaml`, settings as entered in RDWorks.
