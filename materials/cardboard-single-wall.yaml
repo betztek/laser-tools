@@ -1,0 +1,53 @@
+# First material. Units: mm, mm/s, %.
+material: "Cardboard, single-wall corrugated"
+supplier_note: ""       # where it came from, enough to buy the same again
+thickness:
+  nominal: "0.19in"     # placeholder until the stock is chosen (owner, 2026-12-21)
+  measured_mm: null     # calipers, average of several spots
+  measured_on: null     # YYYY-MM-DD
+
+# Layer settings that worked, as entered in RDWorks layer parameters.
+settings:
+  cut:
+    speed_mm_s: null
+    power_min_pct: null
+    power_max_pct: null
+    passes: 1
+    air: true
+    focus_note: ""      # e.g. focus on surface, or 1 mm into stock
+  score:                # light cut for labels and fold lines
+    speed_mm_s: null
+    power_min_pct: null
+    power_max_pct: null
+  engrave:              # scan
+    speed_mm_s: null
+    power_min_pct: null
+    power_max_pct: null
+    interval_mm: null
+
+# Newest last. Keep failed runs: they say what not to try.
+kerf_tests: []
+#  - date: YYYY-MM-DD
+#    file: cut-files/kerf-test.dxf
+#    settings: {speed_mm_s: , power_min_pct: , power_max_pct: , passes: }
+#    square_part_mm: null
+#    square_hole_mm: null
+#    comb_gap_mm: null
+#    kerf_mm: null       # from: python -m lasertools kerf-calc ...
+#    notes: ""
+
+fit_tests: []
+#  - date: YYYY-MM-DD
+#    file: cut-files/<material>/fit-test-t<thickness>.dxf
+#    results:            # burn_mm: falls out | slides | snug | press | won't go
+#      fingers: {0.05: , 0.10: , 0.15: }
+#      slot: {0.05: , 0.10: , 0.15: }
+#    notes: ""
+
+# What to put in boxes.py for this stock.
+boxes_py:
+  thickness_mm: null
+  burn_mm: null
+  fit: ""               # what that burn gives, e.g. press fit, no glue
+
+notes: ""

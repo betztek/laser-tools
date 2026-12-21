@@ -1,0 +1,14 @@
+# Materials
+
+One YAML file per material and stock thickness. Each file holds the measured
+stock thickness, the RDWorks layer settings that worked, every kerf and fit
+test run, and the values to use in boxes.py.
+
+Values are in mm, mm/s and %, the units RDWorks and boxes.py use.
+
+| Material | Thickness | Kerf | boxes.py burn | Cut settings | Status |
+|---|---|---|---|---|---|
+| [Cardboard, single-wall](cardboard-single-wall.yaml) | not measured | not tested | not tested | not recorded | first pass pending |
+
+Start a new material from [`_template.yaml`](_template.yaml). How to run the tests:
+[`docs/kerf-and-fit-tests.md`](../docs/kerf-and-fit-tests.md).
