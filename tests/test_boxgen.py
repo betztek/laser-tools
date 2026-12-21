@@ -96,9 +96,19 @@ def test_divider_tray_outside_size(tray):
     assert np.allclose(hi - lo, [tray_x + 2 * t + 0.1 * t, 10 * IN, (3.6 + 0.625) * IN + 2 * t], atol=0.01)
 
 
+def _cut(pts, y):
+    """Segments of the outline polygon along the horizontal line at depth y."""
+    xs = [x for x, _ in pts]
+    band = Polygon(pts).intersection(LineString([(min(xs) - 1, y), (max(xs) + 1, y)]))
+    return sorted((g.bounds[0], g.bounds[2]) for g in getattr(band, "geoms", [band]))
+
+
 def test_tags_are_cut_from_the_divider_and_alternate(tray):
     t = 0.19 * IN
     h = (3.6 + 0.625) * IN
+    tag_h = 0.625 * IN
+    third = (2.75 * IN - 10) / 3  # a third of (row - 2 x (4 + 1) mm notch radii), about 0.79 in
+    clips = []
     row1 = sorted((p for p in tray["parts"] if p["name"].startswith("Row 1 divider")),
                   key=lambda p: int(p["name"].split()[-1]))
     sides = []
@@ -106,24 +116,43 @@ def test_tags_are_cut_from_the_divider_and_alternate(tray):
         pts = p["outer"]
         ys = [y for _, y in pts]
         xs = [x for x, _ in pts]
+        mid = (min(xs) + max(xs)) / 2
         # Drawn top down: nothing rises above the wall top (v = 0); dividers are wall height.
         assert min(ys) == pytest.approx(0, abs=0.01) and max(ys) == pytest.approx(h, abs=0.01)
-        # Cut across the tag band: one side tab alone, and the other side tab joined to the tag.
-        band = Polygon(pts).intersection(LineString([(min(xs) - 1, 5), (max(xs) + 1, 5)]))
-        segs = sorted((g.bounds[0], g.bounds[2]) for g in getattr(band, "geoms", [band]))
-        assert len(segs) == 2
-        lens = [b - a for a, b in segs]
-        mid = (min(xs) + max(xs)) / 2
-        sides.append("left" if lens[0] > lens[1] else "right")
-        # Tag width: a third of (row 2.75 in - 2 x (4 + 1) mm notch radii), about 0.79 in.
-        assert max(lens) - min(lens) == pytest.approx((2.75 * IN - 10) / 3, abs=0.05)
-        # The rest of the top is cut 0.625 in lower.
-        assert any(abs(y - 0.625 * IN) < 0.01 for _, y in pts)
+        # Across the tag band the tag stands with its side tab. Half the
+        # dividers (row 1: first and third) clip the other side's tab to the
+        # cut-down level; the rest keep it full height (owner, 2026-12-21).
+        segs = _cut(pts, 5)
+        a, b = max(segs, key=lambda s: s[1] - s[0])
+        sides.append("left" if (a + b) / 2 < mid else "right")
+        assert b - a == pytest.approx(third + t, abs=0.1)
+        clips.append(len(segs) == 1)
+        if len(segs) == 2:
+            assert segs[0 if sides[-1] == "right" else 1][1] - segs[0 if sides[-1] == "right" else 1][0] \
+                == pytest.approx(t, abs=0.1)
+        # The rest of the top is cut 0.625 in lower; just below it the cut-down
+        # third and its tab come back, beside the finger notch.
+        assert any(abs(y - tag_h) < 0.01 for _, y in pts)
+        # (plus the notch's 1 mm upper radius)
+        segs = _cut(pts, tag_h + 2)
+        assert len(segs) == 2 and all(r - l == pytest.approx(third + 1 + t, abs=0.1) for l, r in segs)
         # Finger notch bottoms out 0.25 in below the card tops (owner, 2026-12-21):
         # card tops are 0.625 + 0.1 in below the wall top; boxes.py takes whole mm.
         across = Polygon(pts).intersection(LineString([(mid, -1), (mid, h + 1)]))
         assert across.bounds[1] == pytest.approx(round((0.725 + 0.25) * IN), abs=0.01)
+        # Both side tabs reach 20 mm + 0.75 in = 39 mm (whole mm) into the slots.
+        (a1, b1), = _cut(pts, 38)
+        (a2, b2), = _cut(pts, 40)
+        assert (b1 - a1) - (b2 - a2) == pytest.approx(2 * t, abs=0.01)
     assert sides == ["left", "right", "left"]
+    assert clips == [True, False, True]
+
+
+def test_lid_covers_the_finger_notches(tray):
+    # The lid skirt reaches 0.25 in past the 25 mm finger notches (owner, 2026-12-21).
+    wall_top = max(p["matrix"][14] + p["size"][1] for p in tray["parts"] if p["name"] == "Front")
+    skirt = next(p for p in tray["parts"] if p["name"] == "lid front")
+    assert wall_top - skirt["matrix"][14] == pytest.approx(25 + 0.25 * IN, abs=0.01)
 
 
 def test_stock_divider_tray_without_tags(tmp_path):
@@ -147,8 +176,8 @@ def test_divider_tray_slots(tray):
     assert len(divs) == 3 * 3
     side = next(p for p in tray["parts"] if p["name"] == "Sidepiece 3")
     top = max(y for _, y in side["outer"])
-    # slot bottoms sit 20 mm (Slot_depth) below the wall top
-    xs = sorted(x for x, y in side["outer"] if abs(y - (top - 20)) < 0.01)
+    # slot bottoms sit 39 mm (Slot_depth, 20 mm + 0.75 in) below the wall top
+    xs = sorted(x for x, y in side["outer"] if abs(y - (top - 39)) < 0.01)
     clusters = 1 + sum(1 for a, b in zip(xs, xs[1:]) if b - a > 10)
     assert clusters == 8
 

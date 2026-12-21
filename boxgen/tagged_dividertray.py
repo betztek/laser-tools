@@ -11,6 +11,11 @@ the wall top, level with the wall notches. The dividers stay as tall as the wall
 still rests on the walls, and the tag stands ``tag_h`` above the rest. Every
 divider is drawn twice, tag on the left and tag on the right, so slots can
 alternate and the tags don't hide each other.
+
+Each is also drawn with the side tab on the cut-down side clipped to the
+cut-down level (owner, 2026-12-21): with the slots 0.75 in deeper, that tab
+still reaches well into its slot, and no thin post is left standing beside the
+cut. Order per row: full tab (tag left, tag right), clipped (left, right).
 """
 
 from __future__ import annotations
@@ -19,9 +24,9 @@ import boxes.generators.dividertray as dt
 
 
 class TagNotchesEdge(dt.DividerNotchesEdge):
-    def __init__(self, boxes, sx, side, tag_h, radius=3.0) -> None:
+    def __init__(self, boxes, sx, side, tag_h, radius=3.0, clip=False) -> None:
         super().__init__(boxes, sx)
-        self.side, self.tag_h, self.radius = side, tag_h, radius
+        self.side, self.tag_h, self.radius, self.clip = side, tag_h, radius, clip
 
     def edge_with_notch(self, width):
         third = (width - 2 * self.Notch_upper_radius - 2 * self.Notch_lower_radius) / 3
@@ -36,10 +41,14 @@ class TagNotchesEdge(dt.DividerNotchesEdge):
         # notch from its first turn to its last.
         notch = ((90, ur), h, (-90, lr), third, (-90, lr), h, (90, ur))
         # Drawn with the part on the left: +90 turns down into the part, -90 up.
+        # Clipped: the edge starts or ends at the cut-down level, where the
+        # clipped side tab carries on, instead of rising back to the wall top.
         if self.side == "left":
-            self.polyline(third - r, (90, r), self.tag_h - r, -90, 0, *notch, third, -90, self.tag_h, 90)
+            rise = () if self.clip else (-90, self.tag_h, 90)
+            self.polyline(third - r, (90, r), self.tag_h - r, -90, 0, *notch, third, *rise)
         else:
-            self.polyline(0, 90, self.tag_h, -90, third, *notch, 0, -90, self.tag_h - r, (90, r), third - r)
+            drop = () if self.clip else (0, 90, self.tag_h, -90)
+            self.polyline(*drop, third, *notch, 0, -90, self.tag_h - r, (90, r), third - r)
 
 
 class TaggedDividerTray(dt.DividerTray):
@@ -60,3 +69,28 @@ class TaggedDividerTray(dt.DividerTray):
                 super().generate_divider(widths, height, move, **kw)
         finally:
             dt.DividerNotchesEdge = orig
+        if len(widths) == 1 and not kw.get("asymmetric_tabs"):
+            for side in ("left", "right"):
+                self.clipped_divider(widths[0], height, move, side,
+                                     kw.get("first_tab_width", 0), kw.get("second_tab_width", 0))
+
+    def clipped_divider(self, width, height, move, side, a, b):
+        """Stock one-row divider outline, with the tab on the cut-down side
+        starting tag_h below the top. Same path as DividerTray.generate_divider."""
+        total = width + a + b
+        if self.move(total, height, move, True):
+            return
+        p, d, c = self.Divider_play, self.Slot_depth, self.tag_h
+        if d <= c:
+            raise ValueError("Slot_depth must exceed tag_h to clip a side tab")
+        edge = TagNotchesEdge(self, [width], side, c, clip=True)
+        # Drawn top down (+90 turns into the part); the outline starts at the
+        # first tab's top, which is c lower when that tab is the clipped one.
+        first, second = (d, d - c) if side == "left" else (d - c, d)
+        if side == "right":
+            self.moveTo(0, c)
+        self.edge(a - p)
+        edge(width)
+        self.polyline(b - p, 90, second, 90, b, -90, height - d, 90)
+        self.polyline(width - 2 * p, 90, height - d, -90, a, 90, first, 90)
+        self.move(total, height, move, label="Divider")

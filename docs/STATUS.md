@@ -19,7 +19,8 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 - [ ] Next materials after cardboard: owner to name them.
 - [ ] Card tray: once thickness and kerf are measured, set them in `boxgen/regen.py`,
       run `python -m boxgen.regen`, then the owner cuts it.
-- [ ] Card tray: owner to check tag width (about 0.6 in) after the first cut.
+- [ ] Card tray: owner to check tag width (0.79 in) after the first cut, and compare
+      clipped and full side tabs (half of each are cut).
 
 ## Blocked
 
@@ -36,5 +37,6 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 
 ## Done (recent)
 
+- 2026-12-21 Card tray: 39 mm slots, clipped-tab dividers (half), lid skirt covers finger notches.
 - 2026-12-21 Card tray from DividerTray (tagged dividers), packed DXFs, 3D assembly viewer.
 - 2026-12-21 Kerf/fit generators, cardboard first-pass files, material records.
