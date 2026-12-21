@@ -35,6 +35,8 @@ pip install -r requirements.txt       # the SessionStart hook does this
 python -m pytest -q
 python -m lasertools.regen            # rewrite committed cut files after a generator change
 python -m lasertools --help
+python -m boxgen.regen                # rewrite cut-files/card-file-box/ after a boxgen or viewer change
+python -m boxgen.check <model.json>   # parts must not overlap in 3D
 ```
 
 Checks pass before a PR is marked ready.
@@ -49,6 +51,13 @@ Checks pass before a PR is marked ready.
 - `tests/test_cut_files.py` byte-compares committed cut files with the generator.
   When it fails after an intended change, run `python -m lasertools.regen` and say
   in the PR what changed in the files and why.
+- `tests/test_boxgen_files.py` does the same for `cut-files/card-file-box/`
+  (DXFs, model JSON, standalone `viewer.html`); fix with `python -m boxgen.regen`.
+- boxgen: a new box design needs a 3D placement for every wall in
+  `boxgen/assemblies/`, and a test that `check.overlaps` is empty. The overlap
+  check is what proves a placement right; a picture alone isn't enough.
+- boxes.py is pinned to a commit in requirements.txt (no usable PyPI release).
+  Its `burn` is kerf / 2 (boxes.py usermanual, "burn").
 - Internal units are mm (boxes.py and RDWorks use mm). Docs: imperial with metric
   in parentheses, never inside code blocks.
 - Test results go in `materials/<material>.yaml`, settings as entered in RDWorks.
@@ -75,4 +84,6 @@ item updates it in the same commit. Keep it under about 100 lines.
 
 - `gh pr …` and other GraphQL `gh` commands are refused in cloud sessions. Use `gh api` (REST).
 - Python Playwright isn't installed; the Node one is (`require('playwright')`).
+- cdn.jsdelivr.net is blocked, so the viewer's three.js can't load in a headless check.
+  Install `three@0.187.0` from npm and serve it via Playwright `page.route`.
 - The LaserUser/RDWorksLab forums and lasermeister.ee are not reachable from cloud sessions.
