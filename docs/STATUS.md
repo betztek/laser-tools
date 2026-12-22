@@ -15,8 +15,8 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
       `materials/cardboard-single-wall.yaml`.
 - [ ] Regenerate the cardboard fit sheet at the measured thickness, burns centred
       on kerf / 2; owner cuts it; record the chosen burn.
-- [ ] RDWorks presets: apply the owner's other changes; merge duplicates if wanted
-      (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
+- [ ] RDWorks presets: apply changes as the owner sends them. Consolidate
+      later, keeping `Param.original.lib` as the record (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
 - [ ] Next materials after cardboard: owner to name them.
 - [ ] Card tray: once thickness and kerf are measured, set them in `boxgen/regen.py`,
       run `python -m boxgen.regen`, then the owner cuts it.
@@ -32,9 +32,8 @@ Nothing.
 - [ ] Measure cardboard thickness with calipers at 3 to 4 spots and send it.
 - [ ] Cut the kerf sheet (`docs/kerf-and-fit-tests.md` §1). Send square part, hole
       and comb gap readings, plus the RDWorks speed / min power / max power / passes used.
-- [ ] RDWorks presets (`rdworks/README.md`): load the new `Param.lib`; confirm Independent
-      output was ticked on Wood Engrave Vector and Anodized Al before; say whether
-      Fabric and Felt should have output off.
+- [ ] RDWorks presets (`rdworks/README.md`): load the new `Param.lib`; say whether Fabric
+      and Felt should have output off.
 - [ ] Repo settings → General: turn on "Automatically delete head branches", turn off
       squash and rebase merging.
 
