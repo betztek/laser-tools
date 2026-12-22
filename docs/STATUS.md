@@ -11,8 +11,7 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 
 ## Next
 
-- [ ] Cardboard: record the recut comb gap as a cross-check of the 0.26 mm kerf.
-- [ ] Cardboard: owner cuts `cut-files/cardboard/fit-test-t4.20.dxf`; record the
+- [ ] Cardboard: owner cuts `cut-files/cardboard/fit-test-t4.19.dxf`; record the
       chosen burn in `materials/cardboard-single-wall.yaml`.
 - [ ] RDWorks presets: apply changes as the owner sends them. Consolidate
       later, keeping `Param.original.lib` as the record (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
@@ -28,7 +27,6 @@ Nothing.
 
 ## Owner
 
-- [ ] Send the recut comb gap.
 - [ ] Cut the cardboard fit sheet (`docs/kerf-and-fit-tests.md` §2) and report each
       burn's fit: falls out, slides, snug, press, won't go.
 - [ ] RDWorks presets (`rdworks/README.md`): load the new `Param.lib`; say whether Fabric

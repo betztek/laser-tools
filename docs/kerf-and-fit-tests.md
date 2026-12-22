@@ -63,7 +63,7 @@ python -m lasertools fit-test --thickness 0.157in --burns 0.05,0.08,0.10,0.12,0.
 Centre the burn values on half the measured kerf. The default set (0 to 0.25
 mm in 0.05 mm steps) is for a first pass with no kerf data.
 
-![fit test](../cut-files/cardboard/fit-test-t4.20.svg)
+![fit test](../cut-files/cardboard/fit-test-t4.19.svg)
 
 - **Finger pairs**: two plates per burn value, labelled `B0.10` and so on, with a
   0.31 in (8 mm) finger joint along the top. They are boxes.py-style corners:

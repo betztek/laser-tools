@@ -3,7 +3,7 @@ material: "Cardboard, single-wall corrugated"
 supplier_note: ""       # where it came from, enough to buy the same again
 thickness:
   nominal: "0.19in"     # placeholder until the stock is chosen (owner, 2026-12-21)
-  measured_mm: 4.20     # 0.165 in (owner, 2026-12-22)
+  measured_mm: 4.19     # 0.165 in (owner, 2026-12-22)
   measured_on: 2026-12-22
 
 # What to load in RDWorks: preset names from rdworks/presets.yaml, which holds the
@@ -34,11 +34,13 @@ kerf_tests:
     result: cut through
     square_part_mm: [25.21, 25.17]
     square_hole_mm: [25.65, 25.76]
-    comb_gap_mm: null    # comb being recut
+    comb_gap_mm: 2.49    # 0.098 in; comb says kerf 0.226, low confidence (see notes)
     kerf_mm: 0.257       # kerf-calc --part 25.19 --hole 25.705; part says 0.21, hole 0.305
     notes: >-
       Owner: the hundredths are not reliable in cardboard (owner, 2026-12-22).
       Part and hole bracket 25.40, so the DXF imported at true scale.
+      Comb recut in the wrong direction for it to work well (owner, 2026-12-22),
+      so its 0.226 mm kerf is a rough cross-check only. Kerf taken from the square.
 #  - date: YYYY-MM-DD
 #    file: cut-files/kerf-test.dxf
 #    settings: {speed_mm_s: , power_min_pct: , power_max_pct: , passes: }
@@ -50,7 +52,7 @@ kerf_tests:
 
 fit_tests:
   - date: 2026-12-22
-    file: cut-files/cardboard/fit-test-t4.20.dxf
+    file: cut-files/cardboard/fit-test-t4.19.dxf
     burns_mm: [0.07, 0.10, 0.13, 0.16, 0.19, 0.22]
     results: {fingers: {}, slot: {}}
     notes: "Generated; not cut yet."

@@ -15,7 +15,7 @@ COMMANDS: dict[str, list[str]] = {
     "cut-files/kerf-test.dxf": ["kerf-test"],
     # Measured 0.165 in (owner, 2026-12-22). Burns centred on kerf/2 = 0.13 mm
     # from the square readings of 2026-12-22.
-    "cut-files/cardboard/fit-test-t4.20.dxf": [
+    "cut-files/cardboard/fit-test-t4.19.dxf": [
         "fit-test", "--thickness", "0.165in", "--burns", "0.07,0.10,0.13,0.16,0.19,0.22"],
 }
 
