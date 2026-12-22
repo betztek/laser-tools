@@ -90,6 +90,70 @@ def pack(walls, table=TABLE_MM, gap=GAP_MM, margin=MARGIN_MM, flutes=None):
     return [sheets[b] for b in sorted(sheets)], direction
 
 
+def _bbox(w):
+    xs = [p[0] for pts, _, _ in w.paths for p in pts]
+    ys = [p[1] for pts, _, _ in w.paths for p in pts]
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+
+def part_size(w, turned=False):
+    """(w, h) of a wall's cut outline as it lies on the sheet."""
+    _, _, bw, bh = _bbox(w)
+    return (bh, bw) if turned else (bw, bh)
+
+
+def place(w, x, y, turned=False):
+    """A wall's paths with its bounding box's lower left at (x, y), turned 90 deg if asked."""
+    x0, y0, bw, bh = _bbox(w)
+    out = []
+    for pts, closed, k in w.paths:
+        q = []
+        for px, py in pts:
+            lx, ly = px - x0, py - y0
+            if turned:  # rotate 90 deg: (lx, ly) -> (bh - ly, lx)
+                lx, ly = bh - ly, lx
+            q.append((x + lx, y + ly))
+        out.append((q, closed, k))
+    return out
+
+
+def turned_for(flute, direction):
+    """Whether a part whose flutes run along its own axis `flute` ("x", "y"
+    or None) must turn 90 degrees to match a sheet's flute direction."""
+    want = "x" if direction == "horizontal" else "y"
+    return flute is not None and flute != want
+
+
+def _note_shapes(direction):
+    """lasertools' FLUTES note at full size, as (points, closed) with its box at the origin."""
+    from lasertools.drawing import NOTE, OUTER, Drawing
+    from lasertools.notes import flute_note as add_note
+
+    d = Drawing()
+    d.add(OUTER, [(0, 100), (2000, 100), (2000, 200), (0, 200)], True)
+    add_note(d, direction)
+    shapes = [(list(s.points), s.closed) for s in d.shapes if s.layer == NOTE]
+    xs = [x for pts, _ in shapes for x, _ in pts]
+    ys = [y for pts, _ in shapes for _, y in pts]
+    return [([(x - min(xs), y - min(ys)) for x, y in pts], c) for pts, c in shapes], max(xs) - min(xs), max(ys) - min(ys)
+
+
+def note_in_box(direction, box):
+    """FLUTES note fitted into a free box (x0, y0, x1, y1), centred and only
+    ever shrunk. A vertical-flute note for a tall narrow box is lasertools'
+    horizontal note turned 90 degrees, so its arrow still runs along the flutes."""
+    x0, y0, x1, y1 = box
+    turn = direction == "vertical" and (x1 - x0) < (y1 - y0)
+    shapes, nw, nh = _note_shapes("horizontal" if turn else direction)
+    if turn:  # 90 deg anticlockwise: (x, y) -> (nh - y, x)
+        shapes = [([(nh - y, x) for x, y in pts], c) for pts, c in shapes]
+        nw, nh = nh, nw
+    k = min(1.0, (x1 - x0) / nw, (y1 - y0) / nh)
+    ox, oy = x0 + ((x1 - x0) - nw * k) / 2, y0 + ((y1 - y0) - nh * k) / 2
+    return [([(ox + x * k, oy + y * k) for x, y in pts] + ([] if not c else [(ox + pts[0][0] * k, oy + pts[0][1] * k)]),
+             c, "note") for pts, c in shapes]
+
+
 def flute_note(sheet, direction):
     """Purple FLUTES arrow below the sheet's parts (lasertools.notes), as polylines."""
     from lasertools.drawing import NOTE, OUTER, Drawing
@@ -194,16 +258,34 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
     chosen = select(gen, walls)
     flute_of = getattr(asm, "flutes", None)
     flutes = [flute_of(label) for label, _ in chosen] if flute_of else None
-    sheets, direction = pack([w for _, w in chosen], flutes=flutes)
-    if direction is not None:
-        sheets = [sh + flute_note(sh, direction) for sh in sheets]
+    layout = getattr(asm, "layout", None)
+    layout = layout(gen, chosen) if layout else None
+    sheet_info = []
+    if layout:
+        # Fixed layout onto the owner's own pieces of board (asm.layout).
+        sheets, names = [], []
+        for spec in layout:
+            sh = []
+            for w, x, y, turned in spec["parts"]:
+                sh += place(w, x, y, turned)
+            note = spec.get("note", "below")
+            sh += flute_note(sh, spec["flutes"]) if note == "below" else note_in_box(spec["flutes"], note)
+            sheets.append(sh)
+            names.append(f"{name}-{spec['name']}.dxf")
+            sheet_info.append({"file": names[-1], "flutes": spec["flutes"],
+                               "size": [round(v, 2) for v in spec["size"]], "parts": spec["labels"]})
+    else:
+        sheets, direction = pack([w for _, w in chosen], flutes=flutes)
+        if direction is not None:
+            sheets = [sh + flute_note(sh, direction) for sh in sheets]
+        names = [f"{name}.dxf" if len(sheets) == 1 else f"{name}-sheet{i}.dxf" for i in range(1, len(sheets) + 1)]
+        sheet_info = [{"file": n, "flutes": direction, "size": list(TABLE_MM)} for n in names]
     for old in out_dir.glob(f"{name}*.dxf"):
         old.unlink()
     dxf_files = []
-    for i, sh in enumerate(sheets, 1):
-        f = out_dir / (f"{name}.dxf" if len(sheets) == 1 else f"{name}-sheet{i}.dxf")
-        write_dxf(sh, f, origin=(0, 0))
-        dxf_files.append(f.name)
+    for sh, fname in zip(sheets, names):
+        write_dxf(sh, out_dir / fname, origin=(0, 0))
+        dxf_files.append(fname)
 
     # Pass 2: nominal geometry (burn 0) = the size of the part after cutting.
     gen0, walls0, _, _ = capture.run(generator_cls, args + ["--burn", "0"])
@@ -237,7 +319,7 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
         "inner": asm.inner(gen0),
         "table": {"w": TABLE_MM[0], "h": TABLE_MM[1]},
         "dxf": dxf_files,
-        "flutes": direction,
+        "sheets": sheet_info,
         "generator": generator_cls.__name__,
         "args": args,
         "meta": meta,

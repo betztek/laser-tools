@@ -15,7 +15,7 @@ with a 3D viewer; not cut yet.
 - [ ] RDWorks presets: apply changes as the owner sends them. Consolidate
       later, keeping `Param.original.lib` as the record (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
 - [ ] Next materials after cardboard: owner to name them.
-- [ ] Card tray: owner cuts it in cardboard (3 sheets, flutes front to back on the bed).
+- [ ] Card tray: owner cuts it in cardboard: graphics, plain and dividers DXFs, one per piece.
 - [ ] Card tray: owner to check tag width (0.79 in) after the first cut, and compare
       tagged (clipped tab) and stock dividers (about half of each are cut).
 
@@ -32,6 +32,7 @@ Nothing.
 
 ## Done (recent)
 
+- 2026-12-22 Card tray laid out onto the owner's three cardboard pieces (graphics, plain, dividers).
 - 2026-12-22 Card tray regenerated for measured cardboard; flute direction locked per sheet, purple FLUTES note.
 - 2026-12-22 Cardboard Cut preset: 30 mm/s at 70%, was 40 mm/s at 40% (owner, 2026-12-22: the old one didn't work).
 - 2026-12-22 RDWorks library in as `rdworks/presets.yaml`, with build, import and diff; independent output off.

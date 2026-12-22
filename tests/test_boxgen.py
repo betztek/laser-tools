@@ -60,31 +60,71 @@ def test_dxf_sheets_fit_the_table(tmp_path):
         assert allpts[:, 0].max() <= TABLE_MM[0] and allpts[:, 1].max() <= TABLE_MM[1]
 
 
-def test_flutes_locked_per_sheet_with_a_purple_note(tray, tmp_path):
+def _outlines(f):
+    return [pts for layer, _, pts in _dxf_parts(f) if layer == "CUT_OUTER"]
+
+
+@pytest.mark.parametrize("layout", ["pieces", "auto"])
+def test_flutes_locked_per_sheet_with_a_purple_note(tmp_path, layout):
     # Walls and lid sides: flutes vertical (along the wall height); dividers:
     # tab to tab (owner thread, 2026-12-22). Every one of those parts has its
     # short side along that axis, so on each sheet every elongated outline's
     # short side must lie along the sheet's flute direction. Bottom and lid
     # top are nearly square and free.
-    make_divider_tray.main(["--out", str(tmp_path)])
-    axis = {"horizontal": 0, "vertical": 1}[tray["flutes"]]
-    files = sorted(tmp_path.glob("*.dxf"))
-    for f in files:
-        ents = _dxf_parts(f)
-        outer = [pts for layer, _, pts in ents if layer == "CUT_OUTER"]
+    m = make_divider_tray.main(["--out", str(tmp_path), "--layout", layout])
+    m = json.loads((tmp_path / "card-tray.model.json").read_text())
+    for sheet in m["sheets"]:
+        f = tmp_path / sheet["file"]
+        axis = {"horizontal": 0, "vertical": 1}[sheet["flutes"]]
+        outer = _outlines(f)
         for pts in outer:
             span = pts.max(0) - pts.min(0)
             if max(span) / min(span) > 1.15:
                 assert span[axis] < span[1 - axis], f.name
-        # Purple note: on the NOTE layer, colour 6, below the parts and inside
-        # their left and right extents (origin at an upper corner, owner 2026-12-22).
+        # Purple note: NOTE layer, colour 6, inside the parts' left and right
+        # extents and never above them (origin at an upper corner, owner 2026-12-22).
         doc = ezdxf.readfile(f)
         notes = [e for e in doc.modelspace() if e.dxf.layer == "NOTE"]
         assert notes and all(e.dxf.color == 6 for e in notes)
         npts = np.vstack([[(v.dxf.location.x, v.dxf.location.y) for v in e.vertices] for e in notes])
         cut = np.vstack(outer)
         assert npts[:, 0].min() >= cut[:, 0].min() and npts[:, 0].max() <= cut[:, 0].max()
-        assert npts[:, 1].max() < cut[:, 1].min() and npts[:, 1].min() >= 0
+        assert npts[:, 1].max() <= cut[:, 1].max() and npts[:, 1].min() >= 0
+        # The note crosses no part.
+        for e in notes:
+            q = Polygon([(v.dxf.location.x, v.dxf.location.y) for v in e.vertices])
+            assert not any(q.intersects(Polygon(p)) for p in outer)
+
+
+def test_parts_on_the_owners_pieces(tray):
+    # Pieces from the owner's 32 x 36 in sheet (owner, 2026-12-22): graphics and
+    # plain 19.5 x 14 in, flutes front to back; dividers 17 x 12.5 in, flutes
+    # left to right. Front and lid top together (both get graphics), dividers alone.
+    sheets = {s["file"]: s for s in tray["sheets"]}
+    assert set(sheets) == {"card-tray-graphics.dxf", "card-tray-plain.dxf", "card-tray-dividers.dxf"}
+    g, p, d = (sheets[f"card-tray-{n}.dxf"] for n in ("graphics", "plain", "dividers"))
+    assert g["size"] == pytest.approx([19.5 * IN, 14 * IN]) and g["flutes"] == "vertical"
+    assert p["size"] == pytest.approx([19.5 * IN, 14 * IN]) and p["flutes"] == "vertical"
+    assert d["size"] == pytest.approx([17 * IN, 12.5 * IN]) and d["flutes"] == "horizontal"
+    assert {"Front", "lid top"} <= set(g["parts"])
+    assert all("divider" in n for n in d["parts"]) and len(d["parts"]) == 9
+    every = g["parts"] + p["parts"] + d["parts"]
+    assert sorted(every) == sorted(q["name"] for q in tray["parts"] if not q.get("ghost"))
+
+
+def test_parts_fit_their_piece_without_touching(tmp_path):
+    make_divider_tray.main(["--out", str(tmp_path)])
+    m = json.loads((tmp_path / "card-tray.model.json").read_text())
+    for sheet in m["sheets"]:
+        polys = [Polygon(p) for p in _outlines(tmp_path / sheet["file"])]
+        assert len(polys) == len(sheet["parts"])
+        w, h = sheet["size"]
+        for i, a in enumerate(polys):
+            x0, y0, x1, y1 = a.bounds
+            # 5 mm (0.2 in) from the piece edges
+            assert x0 >= 5 - 0.01 and y0 >= 5 - 0.01 and x1 <= w - 5 + 0.01 and y1 <= h - 5 + 0.01
+            for b in polys[i + 1:]:
+                assert a.distance(b) >= 3 - 0.01  # 3 mm between parts
 
 
 def test_kerf_grows_each_outline_by_the_kerf(tmp_path):
