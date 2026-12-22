@@ -96,20 +96,32 @@ def test_flutes_locked_per_sheet_with_a_purple_note(tmp_path, layout):
             assert not any(q.intersects(Polygon(p)) for p in outer)
 
 
-def test_parts_on_the_owners_pieces(tray):
+def test_parts_on_the_owners_pieces(tray, tmp_path):
     # Pieces from the owner's 32 x 36 in sheet (owner, 2026-12-22): graphics and
-    # plain 19.5 x 14 in, flutes front to back; dividers 17 x 12.5 in, flutes
-    # left to right. Front and lid top together (both get graphics), dividers alone.
+    # plain 19.5 x 14 in, flutes front to back; dividers on a 12.5 in strip,
+    # flutes left to right: stock ones on 17 x 12.5 in, tagged on 19 x 12.5 in.
+    # Front and lid top together (both get graphics).
     sheets = {s["file"]: s for s in tray["sheets"]}
-    assert set(sheets) == {"card-tray-graphics.dxf", "card-tray-plain.dxf", "card-tray-dividers.dxf"}
-    g, p, d = (sheets[f"card-tray-{n}.dxf"] for n in ("graphics", "plain", "dividers"))
+    names = ("graphics", "plain", "dividers-stock", "dividers-tagged")
+    assert set(sheets) == {f"card-tray-{n}.dxf" for n in names}
+    g, p, ds, dt = (sheets[f"card-tray-{n}.dxf"] for n in names)
     assert g["size"] == pytest.approx([19.5 * IN, 14 * IN]) and g["flutes"] == "vertical"
     assert p["size"] == pytest.approx([19.5 * IN, 14 * IN]) and p["flutes"] == "vertical"
-    assert d["size"] == pytest.approx([17 * IN, 12.5 * IN]) and d["flutes"] == "horizontal"
+    assert ds["size"] == pytest.approx([17 * IN, 12.5 * IN]) and ds["flutes"] == "horizontal"
+    assert dt["size"] == pytest.approx([19 * IN, 12.5 * IN]) and dt["flutes"] == "horizontal"
     assert {"Front", "lid top"} <= set(g["parts"])
-    assert all("divider" in n for n in d["parts"]) and len(d["parts"]) == 9
-    every = g["parts"] + p["parts"] + d["parts"]
-    assert sorted(every) == sorted(q["name"] for q in tray["parts"] if not q.get("ghost"))
+    assert sorted(g["parts"] + p["parts"]) == sorted(
+        q["name"] for q in tray["parts"] if not q.get("ghost") and q["group"] != "Dividers")
+    # Two rows of five plain 2.75 in dividers fit 17 in; flipping every other
+    # one tucks each side tab beside its neighbour's body, so six fit 19 in.
+    assert len(ds["parts"]) == 10 and len(dt["parts"]) == 12
+    # The box needs 4 stock and 5 tagged; tagged are cut down, so smaller.
+    make_divider_tray.main(["--out", str(tmp_path)])
+    area = lambda f: [Polygon(q).area for q in _outlines(tmp_path / f)]
+    stock, tagged = area(ds["file"]), area(dt["file"])
+    assert max(stock) - min(stock) < 1 and max(tagged) - min(tagged) < 1
+    # cut-down strip: 0.625 in x (a third + notch radius + tab), about 400 mm2 (corner radii add a little)
+    assert min(stock) - max(tagged) == pytest.approx(0.625 * IN * ((2.75 * IN - 10) / 3 + 1 + 4.19), rel=0.1)
 
 
 def test_parts_fit_their_piece_without_touching(tmp_path):

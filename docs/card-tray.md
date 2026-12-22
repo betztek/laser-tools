@@ -94,7 +94,15 @@ the piece edges and 3 mm apart:
 |---|---|---|
 | `card-tray-graphics.dxf` | 19.5 x 14 in, front to back | lid top, Front (both get graphics), lid left and right, Back, one sidepiece |
 | `card-tray-plain.dxf` | 19.5 x 14 in, front to back | Bottom, lid front and back, three sidepieces |
-| `card-tray-dividers.dxf` | 17 x 12.5 in, left to right | all 9 dividers |
+| `card-tray-dividers-stock.dxf` | 17 x 12.5 in, left to right | 10 stock dividers (no tag) |
+| `card-tray-dividers-tagged.dxf` | 19 x 12.5 in, left to right | 12 tagged dividers, 6 tag left and 6 tag right |
+
+Both divider pieces come off a 12.5 x 36 in strip. The box needs 4 stock and
+5 tagged dividers; the rest are spares (owner, 2026-12-22). Every other
+divider is turned 180 degrees so its side tabs tuck beside the neighbour's
+narrower body, which gets six to a row on 19 in. Nesting the tags row to row
+would need 12.3 in (313 mm) for three rows, about 0.2 in more than the piece
+has inside its margins, so each piece has two rows.
 
 Walls and lid sides have flutes vertical (against crushing, and stiff strips
 between the divider slots), dividers have them tab to tab (they span the row
