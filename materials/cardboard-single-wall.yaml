@@ -22,9 +22,12 @@ settings:
 kerf_tests:
   - date: 2026-12-22
     file: cut-files/kerf-test.dxf
-    settings: {speed_mm_s: 40, power_pct: 30, passes: 1}
+    settings: {speed_mm_s: 40, power_pct: null, passes: 1}
     result: did not cut through
-    notes: "Owner: may have needed 2 passes, not tested (owner, 2026-12-22)."
+    notes: >-
+      Owner wrote "40 and 30%". The old Cardboard Cut preset was 40 mm/s at 40%
+      on laser 1 and 30% on lasers 2 to 4, so the power used is unclear. May have
+      needed 2 passes, not tested (owner, 2026-12-22).
   - date: 2026-12-22
     file: cut-files/kerf-test.dxf
     settings: {speed_mm_s: 30, power_pct: 70, passes: 1}
