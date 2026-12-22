@@ -20,29 +20,62 @@ GAP_MM = 3.0  # space between packed parts
 MARGIN_MM = 5.0  # keep-out from the table edge
 
 
-def pack(walls, table=TABLE_MM, gap=GAP_MM, margin=MARGIN_MM):
-    """Pack walls onto as few table-sized sheets as possible.
+# Kept free below the parts on each sheet for the purple flute note
+# (lasertools.notes: 5 mm gap, 6 mm text; a vertical arrow is 12 mm tall).
+NOTE_MM = {"horizontal": 13.0, "vertical": 20.0}
 
-    Returns a list of sheets, each a list of (points, closed, kind) in sheet mm.
-    Parts may be turned 90 degrees.
-    """
+
+def _pack(boxes_, turn, W, H, gap, rotation):
     import rectpack
 
+    pk = rectpack.newPacker(rotation=rotation, pack_algo=rectpack.MaxRectsBssf)
+    for i, (_, _, bw, bh) in enumerate(boxes_):
+        if turn[i]:
+            bw, bh = bh, bw
+        pk.add_rect(bw + gap, bh + gap, rid=i)
+    pk.add_bin(W, H, count=float("inf"))
+    pk.pack()
+    return pk.rect_list()
+
+
+def pack(walls, table=TABLE_MM, gap=GAP_MM, margin=MARGIN_MM, flutes=None):
+    """Pack walls onto as few table-sized sheets as possible.
+
+    Returns (sheets, direction): each sheet a list of (points, closed, kind)
+    in sheet mm. Without ``flutes`` parts may be turned 90 degrees and
+    direction is None. With ``flutes`` (per wall: "x" or "y", the part axis
+    the corrugation flutes must run along, or None for either) every sheet
+    gets one flute direction, "horizontal" (sheet X, left to right in RDWorks)
+    or "vertical", whichever needs fewer sheets, and parts are turned to match.
+    The bottom NOTE_MM of each sheet is then kept free for the flute note.
+    """
     boxes_ = []
     for i, w in enumerate(walls):
         xs = [p[0] for pts, _, _ in w.paths for p in pts]
         ys = [p[1] for pts, _, _ in w.paths for p in pts]
         boxes_.append((min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)))
     W, H = table[0] - 2 * margin, table[1] - 2 * margin
-    pk = rectpack.newPacker(rotation=True, pack_algo=rectpack.MaxRectsBssf)
     for i, (_, _, bw, bh) in enumerate(boxes_):
         if min(bw, bh) + gap > min(W, H) or max(bw, bh) + gap > max(W, H):
             raise ValueError(f"part {walls[i].label} ({bw:.0f} x {bh:.0f} mm) is larger than the table")
-        pk.add_rect(bw + gap, bh + gap, rid=i)
-    pk.add_bin(W, H, count=float("inf"))
-    pk.pack()
+    if flutes is None:
+        direction, base = None, 0.0
+        rects = _pack(boxes_, [False] * len(walls), W, H, gap, True)
+    else:
+        best = None
+        for direction_ in ("horizontal", "vertical"):
+            want = "x" if direction_ == "horizontal" else "y"
+            turn = [f is not None and f != want for f in flutes]
+            rects_ = _pack(boxes_, turn, W, H - NOTE_MM[direction_], gap, False)
+            n = len({r[0] for r in rects_})
+            if len(rects_) == len(walls) and (best is None or n < best[0]):
+                best = (n, direction_, rects_)
+        if best is None:
+            raise ValueError("parts don't fit the table with flute directions locked")
+        _, direction, rects = best
+        base = NOTE_MM[direction]
     sheets: dict[int, list] = {}
-    for b, rx, ry, rw, rh, i in pk.rect_list():
+    for b, rx, ry, rw, rh, i in rects:
         x0, y0, bw, bh = boxes_[i]
         turned = abs((rw - gap) - bw) > 1e-6
         out = sheets.setdefault(b, [])
@@ -52,9 +85,22 @@ def pack(walls, table=TABLE_MM, gap=GAP_MM, margin=MARGIN_MM):
                 lx, ly = x - x0, y - y0
                 if turned:  # rotate 90 deg: (lx, ly) -> (bh - ly, lx)
                     lx, ly = bh - ly, lx
-                q.append((margin + rx + lx, margin + ry + ly))
+                q.append((margin + rx + lx, margin + base + ry + ly))
             out.append((q, closed, k))
-    return [sheets[b] for b in sorted(sheets)]
+    return [sheets[b] for b in sorted(sheets)], direction
+
+
+def flute_note(sheet, direction):
+    """Purple FLUTES arrow below the sheet's parts (lasertools.notes), as polylines."""
+    from lasertools.drawing import NOTE, OUTER, Drawing
+    from lasertools.notes import flute_note as add_note
+
+    d = Drawing()
+    for pts, closed, _ in sheet:
+        d.add(OUTER, pts, closed)
+    add_note(d, direction)
+    return [(s.points + ([s.points[0]] if s.closed else []), s.closed, "note")
+            for s in d.shapes if s.layer == NOTE]
 
 
 def write_dxf(polylines, path: Path, origin=None) -> tuple[float, float]:
@@ -79,7 +125,9 @@ def write_dxf(polylines, path: Path, origin=None) -> tuple[float, float]:
     # outlines; RDWorks' inner-first ordering runs them first. Deep etch keeps
     # cyan so it can take its own power.
     layers = {"inner": ("CUT_INNER", 7), "outer": ("CUT_OUTER", 7),
-              "etch": ("ENGRAVE", 1), "etch_deep": ("ENGRAVE_DEEP", 4)}
+              "etch": ("ENGRAVE", 1), "etch_deep": ("ENGRAVE_DEEP", 4),
+              # purple operator notes, never burned (owner, 2026-12-22)
+              "note": ("NOTE", 6)}
     for name, color in layers.values():
         doc.layers.add(name, color=color)
     msp = doc.modelspace()
@@ -143,7 +191,12 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
              and any(capture.kind(q.params) for q in p.pathes)]
     if stray:
         raise ValueError("generator drew parts outside Boxes.move; packing would drop them")
-    sheets = pack([w for _, w in select(gen, walls)])
+    chosen = select(gen, walls)
+    flute_of = getattr(asm, "flutes", None)
+    flutes = [flute_of(label) for label, _ in chosen] if flute_of else None
+    sheets, direction = pack([w for _, w in chosen], flutes=flutes)
+    if direction is not None:
+        sheets = [sh + flute_note(sh, direction) for sh in sheets]
     for old in out_dir.glob(f"{name}*.dxf"):
         old.unlink()
     dxf_files = []
@@ -184,6 +237,7 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
         "inner": asm.inner(gen0),
         "table": {"w": TABLE_MM[0], "h": TABLE_MM[1]},
         "dxf": dxf_files,
+        "flutes": direction,
         "generator": generator_cls.__name__,
         "args": args,
         "meta": meta,

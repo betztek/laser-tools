@@ -12,7 +12,7 @@ to see it assembled. The file opens straight from disk.
 ## Spec (owner, 2026-12-21)
 
 - Pokemon cards, 2.5 x 3.5 in (64 x 89 mm), stored upright.
-- Board 0.19 in (4.8 mm). This is a placeholder until the stock is measured.
+- Board 0.165 in (4.19 mm), measured cardboard. Kerf 0.26 mm (burn 0.13 mm), the best joint on the cardboard fit sheet (owner, 2026-12-22).
 - About 10 x 10 in footprint, with a lid.
 - Dividers held in slots, with full-depth (full-thickness) tabs for strength.
   Three dividers per row; every slot is still cut so they can be moved.
@@ -36,7 +36,8 @@ to see it assembled. The file opens straight from disk.
 | Finger notches | Walls and dividers, 25 mm (0.98 in) below the wall top: 0.25 in past the card tops. 4 mm bottom radius (stock: 15 mm, 8 mm) | `--notch-depth`, `--notch-radius` |
 | Lid | Stock over-the-top lid, resting on the walls; the tags stop level with the wall top. Skirt 1.23 in (31.4 mm), 0.25 in past the finger notch bottoms so it hides them (owner, 2026-12-21) | `--lid-cover` sets `Lid_height` (stock 4 x thickness) |
 | Tagged vs stock | Half the dividers are tagged (side tab on the cut-down side clipped), the rest are stock DividerTray dividers with no tag, so both can be tried (owner, 2026-12-21). Rows 1 and 3: first and third tagged; row 2: the middle one | `--mix half` (or `all`) |
-| Closed box | 9.41 x 10.00 x 4.61 in (239 x 254 x 117 mm) | |
+| Closed box | 9.26 x 10.00 x 4.56 in (235 x 254 x 116 mm) | |
+| Slot slack | 0.15 mm (0.006 in): slot tests at burn 0.13 mm felt good at 0.06-0.12 mm, 0.13 mm burn on a slot felt tight; a little looser because the slots are deep and dividers get moved | `--slot-slack` (`Slot_extra_slack`, stock 0.2 mm) |
 
 **Tag size.** Each tag is the flat third of the divider top beside the
 finger notch. A smaller notch radius gives a wider tag: the width is
@@ -45,7 +46,7 @@ wall-height divider rather than added on top, so the lid rests on the walls,
 not the tags (owner, 2026-12-21).
 
 **Clipped tabs.** On a full-tab divider the side tab beside the cut-down
-third stands alone above the cut, a thin post 0.19 x 0.625 in held only at
+third stands alone above the cut, a thin post one board thick by 0.625 in held only at
 its foot. The clipped version starts that tab at the cut-down level, so it
 sits 23 mm (0.91 in) deep in its 39 mm slot; the tag side's tab sits the full
 39 mm. This is part of the owner-approved tag change in
@@ -74,7 +75,7 @@ estimate (assumed): about 0.3 mm per bare card and 0.6 mm per sleeved card.
 ## Make it
 
 ```
-python -m boxgen.make_divider_tray --thickness 0.19in --kerf 0.2mm
+python -m boxgen.make_divider_tray --thickness 4.19mm --kerf 0.26mm
 python -m boxgen.regen        # rewrite the committed files after a code change
 python -m boxgen.check cut-files/card-tray/card-tray.model.json
 ```
@@ -83,7 +84,18 @@ The cut files are R12 DXF in mm. All cuts are black (ACI 7): `CUT_INNER`
 for the finger holes, then `CUT_OUTER` for the outlines, in that order in the
 file. Engraving is red (repo convention, owner, 2026-12-21). In RDWorks, use
 inner-first cut ordering. Parts are packed onto 20 x 14 in
-sheets with a 5 mm (0.2 in) margin. Whether RDWorks imports R12 polylines
+sheets with a 5 mm (0.2 in) margin.
+
+**Flute direction.** Every sheet has one flute direction for corrugated
+board, and parts are turned to match: walls and lid sides with flutes
+vertical (against crushing, and stiff strips between the divider slots),
+dividers with flutes tab to tab (they span the row and take the cards' push),
+bottom and lid top either way. The packer tries flutes left-to-right and
+front-to-back on the bed and keeps the one with fewer sheets (now front to
+back, 3 sheets). Each sheet has a purple (ACI 6, `NOTE` layer) "FLUTES"
+arrow below the parts, never wider than them, so it doesn't move an
+upper-corner origin. Set the purple layer's output off in RDWorks
+(owner, 2026-12-22). Whether RDWorks imports R12 polylines
 cleanly is assumed, not yet confirmed. Kerf is a parameter: boxes.py's burn
 is kerf / 2.
 

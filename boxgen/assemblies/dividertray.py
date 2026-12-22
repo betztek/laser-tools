@@ -194,3 +194,18 @@ def lid_motion(gen) -> dict:
 def inner(gen) -> dict:
     t, x, y, h, sw = dims(gen)
     return {"x": x, "y": y, "h": max(h, gen.Lid_height * t - t)}
+
+
+def flutes(name: str):
+    """Which part axis the cardboard flutes must run along, as drawn by
+    boxes.py (x = wall length / divider width, y = wall height), or None.
+
+    Walls and lid sides: vertical, against crushing and to stiffen the strips
+    between slots. Dividers: across, tab to tab, to take the cards' push.
+    Bottom and lid top: either (owner thread, 2026-12-22).
+    """
+    if name in ("Bottom", "lid top"):
+        return None
+    if "ivider" in name:
+        return "x"
+    return "y"
