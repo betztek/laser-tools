@@ -9,7 +9,7 @@ Values are in mm, mm/s and %, the units RDWorks and boxes.py use.
 
 | Material | Thickness | Kerf | boxes.py burn | Cut settings | Status |
 |---|---|---|---|---|---|
-| [Cardboard, single-wall](cardboard-single-wall.yaml) | not measured | readings pending | not tested | 30 mm/s, 70%, 1 pass | kerf readings pending |
+| [Cardboard, single-wall](cardboard-single-wall.yaml) | 0.165 in (4.20 mm) | 0.010 in (0.26 mm), square only | fit test pending (start 0.13 mm) | 30 mm/s, 70%, 1 pass | fit sheet ready |
 
 Start a new material from [`_template.yaml`](_template.yaml). How to run the tests:
 [`docs/kerf-and-fit-tests.md`](../docs/kerf-and-fit-tests.md).
