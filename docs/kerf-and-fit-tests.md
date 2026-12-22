@@ -32,7 +32,9 @@ Cut it:
    DXF R12, which carries no units; RDWorks should read it as mm (assumed,
    not yet checked on this machine).
 2. Black layer = cut. Red layer = labels, as filled outlines: set it to scan
-   (engrave), or turn its output off.
+   (engrave), or turn its output off. Purple layer = the flute-direction note
+   under the parts: turn its output off. Lay the stock with its flutes the way
+   the arrow points.
 3. Cut inner shapes before outer ones (RDWorks "inner first" cut ordering).
 4. Write down the layer settings you used: speed, min/max power, passes, air.
 

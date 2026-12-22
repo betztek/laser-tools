@@ -5,6 +5,7 @@ from __future__ import annotations
 from .drawing import INNER, OUTER, Drawing
 from .font import text, text_width
 from .geometry import Point, offset_rectilinear
+from .notes import flute_note
 
 # Boss LS1420 bed: 14 x 20 in (355.6 x 508 mm).
 BED_MM = (508.0, 355.6)
@@ -73,6 +74,9 @@ def kerf_sheet() -> Drawing:
     d.extend(c)
     cw, _ = c.size()
     d.extend(square(), cw + SPACING, 0)
+    # Flutes across the comb's cut lines (assumed better: the 2026-12-22 comb
+    # was cut the other way and read poorly).
+    flute_note(d, "horizontal")
     _check_bed(d)
     return d
 
@@ -155,6 +159,8 @@ def fit_sheet(thickness: float, burns: list[float], finger: float = 8.0) -> Draw
         pairs_w = max(pairs_w, w)
         y += h + SPACING
     d.extend(slot_plate(burns, thickness), pairs_w + SPACING, 0)
+    # Flutes left to right with the labels upright (told to the owner 2026-12-22).
+    flute_note(d, "horizontal")
     _check_bed(d)
     return d
 
