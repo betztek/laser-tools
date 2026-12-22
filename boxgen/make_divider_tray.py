@@ -4,7 +4,7 @@ walls, slot-in dividers and an over-the-top lid. Dividers get a label tag
 stays at wall height, the rest is cut down. ``--tag-height 0`` gives the
 stock generator.
 
-    python -m boxgen.make_divider_tray --thickness 0.19in --kerf 0.2mm
+    python -m boxgen.make_divider_tray --thickness 4.19mm --kerf 0.26mm
 
 Lengths take a unit suffix (``in`` or ``mm``); a bare number is mm. Only
 DividerTray's own options are used otherwise; this script sizes them from the
@@ -38,7 +38,9 @@ def main(argv=None):
     ap.add_argument("--slot-depth", type=length, default=20 + 0.75 * IN,
                     help="DividerTray Slot_depth, rounded to whole mm (default 20mm + 0.75in = 39mm, so a "
                          "clipped tab still sits deep in its slot, owner 2026-12-21)")
-    ap.add_argument("--slot-slack", type=float, default=0.2, help="DividerTray Slot_extra_slack, mm (default 0.2)")
+    ap.add_argument("--slot-slack", type=float, default=0.15,
+                    help="DividerTray Slot_extra_slack, mm (default 0.15: cardboard slot tests at burn 0.13 mm "
+                         "felt good at 0.06-0.12 mm slack; a little looser for deep slots and moving dividers)")
     ap.add_argument("--divider-style", choices=asm.STYLES, default="full",
                     help="which DividerTray divider to cut (default full: full-depth tabs for strength; "
                          "neighbouring rows can't use the same slot, which is fine, owner 2026-12-21)")
@@ -58,8 +60,10 @@ def main(argv=None):
     ap.add_argument("--notch-radius", type=int, default=4,
                     help="finger notch bottom corner radius, whole mm (Notch_lower_radius; default 4, stock 8). "
                          "Smaller gives wider tags: tag = (row - 2 x (radius + 1mm)) / 3")
-    ap.add_argument("--thickness", type=length, default=0.19 * IN)
-    ap.add_argument("--kerf", type=length, default=0.2)
+    ap.add_argument("--thickness", type=length, default=4.19,
+                    help="board thickness (default 4.19mm = 0.165in, measured cardboard, owner 2026-12-22)")
+    ap.add_argument("--kerf", type=length, default=0.26,
+                    help="kerf = 2 x burn (default 0.26mm: cardboard fit test best at burn 0.13mm, owner 2026-12-22)")
     ap.add_argument("--name", default="card-tray")
     ap.add_argument("--out", type=Path, default=Path("cut-files/card-tray"))
     a = ap.parse_args(argv)

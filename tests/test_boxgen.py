@@ -54,10 +54,37 @@ def test_dxf_sheets_fit_the_table(tmp_path):
     for f in files:
         ents = _dxf_parts(f)
         assert all(closed for _, closed, _ in ents)
-        assert {layer for layer, _, _ in ents} <= {"CUT_INNER", "CUT_OUTER"}
+        assert {layer for layer, _, _ in ents} <= {"CUT_INNER", "CUT_OUTER", "NOTE"}
         allpts = np.vstack([p for _, _, p in ents])
         assert allpts.min() >= 0
         assert allpts[:, 0].max() <= TABLE_MM[0] and allpts[:, 1].max() <= TABLE_MM[1]
+
+
+def test_flutes_locked_per_sheet_with_a_purple_note(tray, tmp_path):
+    # Walls and lid sides: flutes vertical (along the wall height); dividers:
+    # tab to tab (owner thread, 2026-12-22). Every one of those parts has its
+    # short side along that axis, so on each sheet every elongated outline's
+    # short side must lie along the sheet's flute direction. Bottom and lid
+    # top are nearly square and free.
+    make_divider_tray.main(["--out", str(tmp_path)])
+    axis = {"horizontal": 0, "vertical": 1}[tray["flutes"]]
+    files = sorted(tmp_path.glob("*.dxf"))
+    for f in files:
+        ents = _dxf_parts(f)
+        outer = [pts for layer, _, pts in ents if layer == "CUT_OUTER"]
+        for pts in outer:
+            span = pts.max(0) - pts.min(0)
+            if max(span) / min(span) > 1.15:
+                assert span[axis] < span[1 - axis], f.name
+        # Purple note: on the NOTE layer, colour 6, below the parts and inside
+        # their left and right extents (origin at an upper corner, owner 2026-12-22).
+        doc = ezdxf.readfile(f)
+        notes = [e for e in doc.modelspace() if e.dxf.layer == "NOTE"]
+        assert notes and all(e.dxf.color == 6 for e in notes)
+        npts = np.vstack([[(v.dxf.location.x, v.dxf.location.y) for v in e.vertices] for e in notes])
+        cut = np.vstack(outer)
+        assert npts[:, 0].min() >= cut[:, 0].min() and npts[:, 0].max() <= cut[:, 0].max()
+        assert npts[:, 1].max() < cut[:, 1].min() and npts[:, 1].min() >= 0
 
 
 def test_kerf_grows_each_outline_by_the_kerf(tmp_path):
@@ -88,7 +115,7 @@ def test_divider_tray_parts_do_not_collide(tray):
 
 
 def test_divider_tray_outside_size(tray):
-    t = 0.19 * IN
+    t = 4.19  # measured cardboard, 0.165 in (owner, 2026-12-22)
     lo, hi = check.bounds(tray)
     tray_x = 3 * 2.75 * IN + 4 * t
     # overthetop lid adds a wall and DividerTray's default 0.1 t play; walls are
@@ -104,7 +131,7 @@ def _cut(pts, y):
 
 
 def test_half_the_dividers_are_tagged_the_rest_stock(tray):
-    t = 0.19 * IN
+    t = 4.19  # measured cardboard, 0.165 in (owner, 2026-12-22)
     h = (3.6 + 0.625) * IN
     tag_h = 0.625 * IN
     third = (2.75 * IN - 10) / 3  # a third of (row - 2 x (4 + 1) mm notch radii), about 0.79 in

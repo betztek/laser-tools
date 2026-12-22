@@ -7,7 +7,8 @@ Updated: 2026-12-22
 Kerf and fit test generators, first cardboard sheets, and the material record
 layout are in. No material has been tested yet.
 Card tray (`docs/card-tray.md`, boxes.py DividerTray + label tags) is drawn
-at the 0.19 in placeholder, with a 3D viewer; not cut yet.
+for the measured cardboard (0.165 in, burn 0.13 mm), flutes locked per sheet,
+with a 3D viewer; not cut yet.
 
 ## Next
 
@@ -16,8 +17,7 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 - [ ] RDWorks presets: apply changes as the owner sends them. Consolidate
       later, keeping `Param.original.lib` as the record (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
 - [ ] Next materials after cardboard: owner to name them.
-- [ ] Card tray: once thickness and kerf are measured, set them in `boxgen/regen.py`,
-      run `python -m boxgen.regen`, then the owner cuts it.
+- [ ] Card tray: owner cuts it in cardboard (3 sheets, flutes front to back on the bed).
 - [ ] Card tray: owner to check tag width (0.79 in) after the first cut, and compare
       tagged (clipped tab) and stock dividers (about half of each are cut).
 
@@ -36,6 +36,7 @@ Nothing.
 
 ## Done (recent)
 
+- 2026-12-22 Card tray regenerated for measured cardboard; flute direction locked per sheet, purple FLUTES note.
 - 2026-12-22 Cardboard Cut preset: 30 mm/s at 70%, was 40 mm/s at 40% (owner, 2026-12-22: the old one didn't work).
 - 2026-12-22 RDWorks library in as `rdworks/presets.yaml`, with build, import and diff; independent output off.
 - 2026-12-21 Card tray: 39 mm slots, tagged clipped-tab dividers alternating with stock ones, lid skirt covers finger notches.
