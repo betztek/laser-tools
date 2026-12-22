@@ -3,14 +3,14 @@ material: "Cardboard, single-wall corrugated"
 supplier_note: ""       # where it came from, enough to buy the same again
 thickness:
   nominal: "0.19in"     # placeholder until the stock is chosen (owner, 2026-12-21)
-  measured_mm: null     # calipers, average of several spots
-  measured_on: null     # YYYY-MM-DD
+  measured_mm: 4.19     # 0.165 in (owner, 2026-12-22)
+  measured_on: 2026-12-22
 
 # What to load in RDWorks: preset names from rdworks/presets.yaml, which holds the
 # speed, power, air and interval. Only what a preset can't hold is written here.
 settings:
   cut:
-    preset: null        # e.g. Cardboard Cut
+    preset: "Cardboard Cut"  # 30 mm/s at 70% cut through (owner, 2026-12-22)
     passes: 1
     focus_note: ""      # e.g. focus on surface, or 1 mm into stock
   score:                # light cut for labels and fold lines
@@ -19,7 +19,28 @@ settings:
     preset: null
 
 # Newest last. Keep failed runs: they say what not to try.
-kerf_tests: []
+kerf_tests:
+  - date: 2026-12-22
+    file: cut-files/kerf-test.dxf
+    settings: {speed_mm_s: 40, power_pct: null, passes: 1}
+    result: did not cut through
+    notes: >-
+      Owner wrote "40 and 30%". The old Cardboard Cut preset was 40 mm/s at 40%
+      on laser 1 and 30% on lasers 2 to 4, so the power used is unclear. May have
+      needed 2 passes, not tested (owner, 2026-12-22).
+  - date: 2026-12-22
+    file: cut-files/kerf-test.dxf
+    settings: {speed_mm_s: 30, power_pct: 70, passes: 1}
+    result: cut through
+    square_part_mm: [25.21, 25.17]
+    square_hole_mm: [25.65, 25.76]
+    comb_gap_mm: 2.49    # 0.098 in; comb says kerf 0.226, low confidence (see notes)
+    kerf_mm: 0.257       # kerf-calc --part 25.19 --hole 25.705; part says 0.21, hole 0.305
+    notes: >-
+      Owner: the hundredths are not reliable in cardboard (owner, 2026-12-22).
+      Part and hole bracket 25.40, so the DXF imported at true scale.
+      Comb recut in the wrong direction for it to work well (owner, 2026-12-22),
+      so its 0.226 mm kerf is a rough cross-check only. Kerf taken from the square.
 #  - date: YYYY-MM-DD
 #    file: cut-files/kerf-test.dxf
 #    settings: {speed_mm_s: , power_min_pct: , power_max_pct: , passes: }
@@ -29,7 +50,12 @@ kerf_tests: []
 #    kerf_mm: null       # from: python -m lasertools kerf-calc ...
 #    notes: ""
 
-fit_tests: []
+fit_tests:
+  - date: 2026-12-22
+    file: cut-files/cardboard/fit-test-t4.19.dxf
+    burns_mm: [0.07, 0.10, 0.13, 0.16, 0.19, 0.22]
+    results: {fingers: {}, slot: {}}
+    notes: "Generated; not cut yet."
 #  - date: YYYY-MM-DD
 #    file: cut-files/<material>/fit-test-t<thickness>.dxf
 #    results:            # burn_mm: falls out | slides | snug | press | won't go

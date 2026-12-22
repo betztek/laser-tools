@@ -11,10 +11,8 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 
 ## Next
 
-- [ ] Cardboard: owner cuts `cut-files/kerf-test.dxf`, sends readings; record in
-      `materials/cardboard-single-wall.yaml`.
-- [ ] Regenerate the cardboard fit sheet at the measured thickness, burns centred
-      on kerf / 2; owner cuts it; record the chosen burn.
+- [ ] Cardboard: owner cuts `cut-files/cardboard/fit-test-t4.19.dxf`; record the
+      chosen burn in `materials/cardboard-single-wall.yaml`.
 - [ ] RDWorks presets: apply changes as the owner sends them. Consolidate
       later, keeping `Param.original.lib` as the record (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
 - [ ] Next materials after cardboard: owner to name them.
@@ -29,9 +27,8 @@ Nothing.
 
 ## Owner
 
-- [ ] Measure cardboard thickness with calipers at 3 to 4 spots and send it.
-- [ ] Cut the kerf sheet (`docs/kerf-and-fit-tests.md` §1). Send square part, hole
-      and comb gap readings, plus the RDWorks speed / min power / max power / passes used.
+- [ ] Cut the cardboard fit sheet (`docs/kerf-and-fit-tests.md` §2) and report each
+      burn's fit: falls out, slides, snug, press, won't go.
 - [ ] RDWorks presets (`rdworks/README.md`): load the new `Param.lib`; say whether Fabric
       and Felt should have output off.
 - [ ] Repo settings → General: turn on "Automatically delete head branches", turn off
@@ -43,5 +40,6 @@ Nothing.
 - 2026-12-22 RDWorks library in as `rdworks/presets.yaml`, with build, import and diff; independent output off.
 - 2026-12-21 Card tray: 39 mm slots, tagged clipped-tab dividers alternating with stock ones, lid skirt covers finger notches.
 - 2026-12-21 Card tray from DividerTray (tagged dividers), packed DXFs, 3D assembly viewer.
+- 2026-12-22 Cardboard: 0.165 in thick, cuts at 30 mm/s 70%, kerf 0.26 mm from the square.
 - 2026-12-21 Kerf/fit generators, cardboard first-pass files, material records.
 - 2026-12-21 Repo colour convention: black cut, red engrave, blue score; labels engravable.
