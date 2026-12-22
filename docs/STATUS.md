@@ -39,6 +39,7 @@ Nothing.
 
 ## Done (recent)
 
+- 2026-12-22 Cardboard Cut preset: 30 mm/s at 70%, was 40 mm/s at 40% (owner, 2026-12-22: the old one didn't work).
 - 2026-12-22 RDWorks library in as `rdworks/presets.yaml`, with build, import and diff; independent output off.
 - 2026-12-21 Card tray: 39 mm slots, tagged clipped-tab dividers alternating with stock ones, lid skirt covers finger notches.
 - 2026-12-21 Card tray from DividerTray (tagged dividers), packed DXFs, 3D assembly viewer.
