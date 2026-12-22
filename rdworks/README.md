@@ -47,7 +47,7 @@ Worked out from the owner's file; RDWorks does not document it.
 | `power_pct` | `COM_Pmin1`, `COM_Pmax1` | Min and max power, laser 1 |
 | `air` | `COM_Blow` | Blowing (air assist) |
 | `interval_mm` | `Eng_Space` | Scan line spacing |
-| `independent_output` | `Eng_OptMode` | Scans each object separately (key assumed, see below) |
+| `independent_output` | `Eng_OptMode` | Scans each object separately (see below) |
 | `output_direct` | `Eng_OptDirect` | Output direct (assumed) |
 | `negative_engrave` | `Eng_Invert` | Negative engrave (assumed) |
 | `optimized_scan` | `Eng_EnOptim` | Optimized scan (assumed) |
@@ -60,6 +60,6 @@ Any other key can be set per preset under `raw:`, by its RDWorks name.
 separately ([Dallas Makerspace](https://talk.dallasmakerspace.org/t/a-tip-on-making-the-thunder-laser-faster-for-rastering/30905)).
 No source names its key. `Eng_OptMode` is picked by elimination: it is on every scan
 preset, and no other unexplained scan flag varies. It was `Yes` on
-Wood Engrave Vector and Anodized Al only. To confirm: with the original library,
-those two show the box ticked in RDWorks and the other scan presets don't.
+Wood Engrave Vector and Anodized Al only, which the owner says "looks about right"
+against RDWorks (owner, 2026-12-22).
 Off on all presets (owner, 2026-12-22).
