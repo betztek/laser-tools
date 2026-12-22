@@ -220,7 +220,9 @@ MARGIN, GAP = 5.0, 3.0  # mm from the piece edge, and between parts
 PIECES = {
     "graphics": ((19.5 * IN, 14 * IN), "vertical"),
     "plain": ((19.5 * IN, 14 * IN), "vertical"),
-    "dividers": ((17 * IN, 12.5 * IN), "horizontal"),
+    # Both divider pieces come off a 12.5 x 36 in strip, flutes along the 36.
+    "dividers-stock": ((17 * IN, 12.5 * IN), "horizontal"),
+    "dividers-tagged": ((19 * IN, 12.5 * IN), "horizontal"),
 }
 
 
@@ -245,16 +247,16 @@ def layout(gen, chosen):
     def sheet(name, items, note):
         (pw, ph), flutes = PIECES[name]
         parts = []
-        for label, x, y in items:
-            parts.append((w[label], MARGIN + x, MARGIN + y, turned_for(flute_axis(label), flutes)))
-        for (wall, x, y, t), (label, _, _) in zip(parts, items):
+        for label, x, y, *flip in items:
+            parts.append((w[label], MARGIN + x, MARGIN + y, turned_for(flute_axis(label), flutes), *flip))
+        for (wall, x, y, t, *_), (label, *_) in zip(parts, items):
             sw, sh = part_size(wall, t)
             if x + sw > pw - MARGIN + 1e-6 or y + sh > ph - MARGIN + 1e-6:
                 raise ValueError(f"{label} doesn't fit the {name} piece")
         if note != "below":
             note = tuple(v + MARGIN for v in note)
         return {"name": name, "size": (pw, ph), "flutes": flutes, "parts": parts, "note": note,
-                "labels": [label for label, _, _ in items]}
+                "labels": [label for label, *_ in items]}
 
     def size(label, flutes):
         return part_size(w[label], turned_for(flute_axis(label), flutes))
@@ -280,13 +282,84 @@ def layout(gen, chosen):
     items += [(s_, col, i * (sh + g)) for i, s_ in enumerate(sides[:3])]
     # free strip between the Bottom and the sidepieces
     out.append(sheet("plain", items, (bw + g, 2 * (fh2 + g) + g, col - g, 2 * (fh2 + g) + bh - g)))
-    # dividers: rows of as many as fit, lifted to leave room for the note below
-    divs = [l for l in w if "ivider" in l]
-    if divs:
-        dw, dh = size(divs[0], "horizontal")
-        (pw, _), _ = PIECES["dividers"]
-        per = max(1, int((pw - 2 * MARGIN + g) // (dw + g)))
-        lift = 13.0
-        items = [(l, (i % per) * (dw + g), lift + (i // per) * (dh + g)) for i, l in enumerate(divs)]
-        out.append(sheet("dividers", items, "below"))
+    # Dividers: one piece of stock dividers, one of tagged (tag left and right
+    # alternating), each filled; the 9 the box needs come from them, the rest
+    # are spares (owner, 2026-12-22).
+    kinds = divider_kinds(gen, [l for l in w if "ivider" in l])
+    for kind, variants in (("stock", ["stock"]), ("tagged", ["left", "right"])):
+        have = [l for l, k in kinds.items() if k in variants]
+        if not have:
+            continue
+        protos = [next(l for l in have if kinds[l] == v) for v in variants if any(kinds[l] == v for l in have)]
+        items = _divider_grid(f"dividers-{kind}", [w[l] for l in protos], g)
+        named = []
+        for n, (i, x, y, flip) in enumerate(items, 1):
+            label = f"Spare {kind} divider {n}"
+            w[label] = w[protos[i]]
+            named.append((label, x, y, flip))
+        out.append(sheet(f"dividers-{kind}", named, "below"))
+    return out
+
+
+NOTE_LIFT = 13.0  # mm left free under the dividers for the purple note
+
+
+def divider_kinds(gen, labels):
+    """label -> "stock", "left" or "right" (tag side), as select() chose them."""
+    out = {}
+    for label in labels:
+        r, k = int(label.split()[1]) - 1, int(label.split()[-1]) - 1
+        j = divider_slots(gen, r).index(k)
+        tagged = hasattr(gen, "tag_h") and tagged_here(r, j)
+        out[label] = ("left", "right")[j % 2] if tagged else "stock"
+    return out
+
+
+def _min_step(a, b, g, lo, hi):
+    """Smallest x shift of polygon b (placed at a's origin) that keeps it g
+    from a: bisection on the real outlines."""
+    from shapely import affinity
+
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if a.distance(affinity.translate(b, mid, 0)) >= g:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def _divider_grid(piece, protos, g):
+    """Fill a piece with dividers in rows, cycling through protos (tag left,
+    tag right) and flipping every other one 180 degrees so a side tab tucks
+    beside its neighbour's narrower body. Spacing comes from the real
+    outlines with the normal gap. Returns [(proto index, x, y, flipped)]."""
+    from shapely.geometry import Polygon
+    from ..build import _bbox, place
+
+    (pw, ph), _ = PIECES[piece]
+    shapes = {}
+    for i, wall in enumerate(protos):
+        for f in (False, True):
+            outer = max((pts for pts, closed, k in place(wall, 0, 0, False, f) if k == "outer"),
+                        key=lambda pts: Polygon(pts).area)
+            shapes[i, f] = Polygon(outer)
+    dw, dh = _bbox(protos[0])[2:]
+    usable_w, usable_h = pw - 2 * MARGIN, ph - 2 * MARGIN - NOTE_LIFT
+    rows = max(1, int((usable_h + g) // (dh + g)))
+    cols = []  # (proto, flipped, x) for one row
+    x = 0.0
+    while True:
+        n = len(cols)
+        key = (n % len(protos), n % 2 == 1)
+        if cols:
+            prev = cols[-1]
+            x = prev[2] + _min_step(shapes[prev[0], prev[1]], shapes[key], g, dw / 2, dw + g)
+        if x + dw > usable_w + 1e-6:
+            break
+        cols.append((*key, x))
+    out = []
+    for r in range(rows):
+        for i, f, x in cols:
+            out.append((i, x, NOTE_LIFT + r * (dh + g), f))
     return out

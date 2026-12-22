@@ -102,14 +102,17 @@ def part_size(w, turned=False):
     return (bh, bw) if turned else (bw, bh)
 
 
-def place(w, x, y, turned=False):
-    """A wall's paths with its bounding box's lower left at (x, y), turned 90 deg if asked."""
+def place(w, x, y, turned=False, flipped=False):
+    """A wall's paths with its bounding box's lower left at (x, y), turned
+    90 deg and/or flipped 180 deg (flutes keep their direction) if asked."""
     x0, y0, bw, bh = _bbox(w)
     out = []
     for pts, closed, k in w.paths:
         q = []
         for px, py in pts:
             lx, ly = px - x0, py - y0
+            if flipped:
+                lx, ly = bw - lx, bh - ly
             if turned:  # rotate 90 deg: (lx, ly) -> (bh - ly, lx)
                 lx, ly = bh - ly, lx
             q.append((x + lx, y + ly))
@@ -266,8 +269,8 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
         sheets, names = [], []
         for spec in layout:
             sh = []
-            for w, x, y, turned in spec["parts"]:
-                sh += place(w, x, y, turned)
+            for w, x, y, turned, *flip in spec["parts"]:
+                sh += place(w, x, y, turned, *flip)
             note = spec.get("note", "below")
             sh += flute_note(sh, spec["flutes"]) if note == "below" else note_in_box(spec["flutes"], note)
             sheets.append(sh)
