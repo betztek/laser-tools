@@ -1,0 +1,2 @@
+# RDWorks libraries are CRLF and byte-compared by the tests.
+*.lib -text

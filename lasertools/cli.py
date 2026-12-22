@@ -4,11 +4,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from . import coupons
+from . import coupons, presets
 from .geometry import MM_PER_IN, parse_length
 from .kerf import from_comb_gap, from_square
 
 DEFAULT_BURNS = "0,0.05,0.10,0.15,0.20,0.25"
+PRESETS = Path("rdworks/presets.yaml")
+LIBRARY = Path("rdworks/Param.lib")
 
 
 def _write(d, out: Path) -> None:
@@ -41,12 +43,29 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--gap", help="comb gap with bars pushed together")
     c.add_argument("--bars", type=int, default=coupons.COMB_BARS)
 
+    sub.add_parser("presets-build", help=f"write {LIBRARY} (for RDWorks) from {PRESETS}")
+
+    i = sub.add_parser("presets-import", help=f"replace the presets in {PRESETS} with those of a Param.lib")
+    i.add_argument("lib", type=Path)
+
+    x = sub.add_parser("presets-diff", help="list what differs between two Param.lib files")
+    x.add_argument("old", type=Path)
+    x.add_argument("new", type=Path, nargs="?", default=LIBRARY, help=f"default {LIBRARY}")
+
     a = p.parse_args(argv)
     if a.cmd == "kerf-test":
         _write(coupons.kerf_sheet(), a.out)
     elif a.cmd == "fit-test":
         burns = [float(x) for x in a.burns.split(",") if x.strip()]
         _write(coupons.fit_sheet(parse_length(a.thickness), burns, parse_length(a.finger)), a.out)
+    elif a.cmd == "presets-build":
+        LIBRARY.write_bytes(presets.build(PRESETS.read_text()))
+        print(f"wrote {LIBRARY}")
+    elif a.cmd == "presets-import":
+        PRESETS.write_text(presets.import_lib(a.lib.read_bytes(), PRESETS.read_text()))
+        print(f"wrote {PRESETS}; now run presets-build")
+    elif a.cmd == "presets-diff":
+        print("\n".join(presets.diff(a.old.read_bytes(), a.new.read_bytes())) or "no differences")
     else:
         results = []
         if a.part or a.hole:

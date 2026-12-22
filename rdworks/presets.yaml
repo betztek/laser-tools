@@ -1,0 +1,242 @@
+# RDWorks layer presets: the source for Param.lib. Edit here, then run
+#   python -m lasertools presets-build
+# Field meanings and how to load the result: README.md in this folder.
+#
+# kind: cut | scan (vector shapes) | scan_bmp (images)
+# power_pct: one number, or [min, max]
+# A preset lists only what differs from the defaults, plus speed, power and
+# scan interval, which are always written out.
+
+# Every key RDWorks writes, in its order. The value's type (40.0, 0, true) sets
+# how it is written, so keep the decimals on numbers that have them.
+defaults:
+  common:
+    Note: ""
+    COM_Type: ""            # from kind
+    COM_Output: true
+    COM_Speed: 100.0        # from speed_mm_s
+    COM_SpeedDefault: false
+    COM_Pmin1: 30.0         # from power_pct
+    COM_Pmax1: 30.0         # from power_pct
+    COM_Pmin2: 30.0
+    COM_Pmax2: 30.0
+    COM_Pmin3: 30.0
+    COM_Pmax3: 30.0
+    COM_Pmin4: 30.0
+    COM_Pmax4: 30.0
+    COM_PowerDefault: false
+    COM_Blow: true
+    COM_EnLaser1: true
+    COM_EnLaser2: false
+    COM_EnLaser3: true
+    COM_EnLaser4: true
+    COM_EnZ: false
+    COM_EnZDown: false
+    COM_ZDownPos: 0.0
+    COM_EnZUp: false
+    COM_ZUpPos: 0.0
+    COM_ZSpeed: 100.0
+    COM_DotInterval: 0.0
+    COM_WorkType: ""        # from kind
+  cut:
+    Cut_Close: 0.0
+    Cut_OnDelay: 0.0
+    Cut_OffDelay: 0.0
+    Cut_EnSew: false
+    Cut_SewDir: 0
+    Cut_SewWidth: 0.1
+    Cut_ThroughMode: 0
+    Cut_ThroughPower: 50.0
+    Cut_ThroughPower2: 50.0
+    Cut_ThroughPower3: 50.0
+    Cut_ThroughPower4: 50.0
+    Cut_ThroughPower5: 50.0
+    Cut_ThroughPower6: 50.0
+  scan:
+    Eng_EnSlope: false
+    Eng_OptMode: false
+    Eng_SlopeLen: 0.0
+    Eng_ThickFont: 0
+    Eng_Type: 1
+    Eng_Space: 0.0635       # from interval_mm
+    Eng_EnCut: false
+    EngCut_Speed: 100.0
+    EngCut_DefaultSpeed: false
+    EngCut_Pmin1: 30.0
+    EngCut_Pmax1: 30.0
+    EngCut_Pmin2: 30.0
+    EngCut_Pmax2: 30.0
+    EngCut_DefaultPower: false
+    EngCut_Blow: false
+    EngCut_Close: 0.0
+    EngCut_OnDelay: 0.0
+    EngCut_OffDelay: 0.0
+  scan_bmp:
+    Eng_OptDirect: false
+    Eng_OptMode: false
+    Eng_Invert: false
+    Eng_EnOptim: false
+    Eng_EnSlope: false
+    Eng_SlopeLen: 0.0
+    Eng_ThickFont: 0
+    Eng_Type: 1
+    Eng_Space: 0.0635       # from interval_mm
+    Eng_EnCut: false
+    EngCut_Speed: 0.0
+    EngCut_DefaultSpeed: false
+    EngCut_Pmin1: 30.0
+    EngCut_Pmax1: 30.0
+    EngCut_Pmin2: 30.0
+    EngCut_Pmax2: 30.0
+    EngCut_DefaultPower: false
+    EngCut_Blow: true
+    EngCut_Close: 0.0
+    EngCut_OnDelay: 0.0
+    EngCut_OffDelay: 0.0
+
+presets:
+- name: Cardboard Print
+  kind: scan
+  speed_mm_s: 350
+  power_pct: 15
+  interval_mm: 0.1
+
+- name: Cardboard Cut
+  kind: cut
+  speed_mm_s: 40
+  power_pct: 40
+
+- name: Acrylic Engrave
+  kind: scan_bmp
+  speed_mm_s: 350
+  power_pct: 25
+  interval_mm: 0.0635
+
+- name: Acrylic Cut
+  kind: cut
+  speed_mm_s: 10
+  power_pct: 80
+
+- name: Acrylic Engrave Vector
+  kind: scan
+  speed_mm_s: 350
+  power_pct: 25
+  interval_mm: 0.0635
+
+- name: Glass
+  kind: scan
+  speed_mm_s: 325
+  power_pct: 27
+  interval_mm: 0.0635
+
+- name: Cardboard BMP
+  kind: scan_bmp
+  speed_mm_s: 350
+  power_pct: 15
+  interval_mm: 0.0635
+
+- name: Wood Engrave BMP
+  kind: scan_bmp
+  speed_mm_s: 350
+  power_pct: 35
+  interval_mm: 0.0635
+  raw:
+    Eng_Type: 3
+
+- name: Wood Cut
+  kind: cut
+  speed_mm_s: 10
+  power_pct: 80
+
+- name: Pine Vector
+  kind: cut
+  speed_mm_s: 40
+  power_pct: 5
+  through_mode: 1
+
+- name: Foam Cut (1/2")
+  kind: cut
+  speed_mm_s: 25
+  power_pct: 60
+
+- name: Wood Engrave Vector
+  kind: scan
+  speed_mm_s: 350
+  power_pct: 35
+  interval_mm: 0.0635
+
+- name: Acrylic Cut 1/8"
+  kind: cut
+  speed_mm_s: 15
+  power_pct: 80
+
+- name: Fabric (6 Layer)
+  kind: cut
+  speed_mm_s: 25
+  power_pct: 60
+  output: false
+  through_mode: 1
+
+- name: Felt (2 Layers)
+  kind: cut
+  speed_mm_s: 60
+  power_pct: 55
+  output: false
+  through_mode: 1
+
+- name: 1/8 Eurobirch Cut
+  kind: cut
+  speed_mm_s: 20
+  power_pct: 80
+
+- name: Eurobirch Engrave BMP
+  kind: scan_bmp
+  speed_mm_s: 350
+  power_pct: 20
+  interval_mm: 0.085
+
+- name: Anodized Al
+  kind: scan
+  speed_mm_s: 325
+  power_pct: 35
+  interval_mm: 0.065
+
+- name: Eurobirch Cut
+  kind: cut
+  speed_mm_s: 20
+  power_pct: 80
+
+- name: Cork Engrave BMP
+  kind: scan_bmp
+  speed_mm_s: 350
+  power_pct: 10
+  interval_mm: 0.127
+  output_direct: true
+  optimized_scan: true
+
+- name: Glass BMP
+  kind: scan_bmp
+  speed_mm_s: 325
+  power_pct: 27
+  interval_mm: 0.127
+  output_direct: true
+  optimized_scan: true
+
+- name: Marking Compound SS
+  kind: scan
+  speed_mm_s: 200
+  power_pct: 70
+  interval_mm: 0.0635
+
+- name: CeraKote H
+  kind: scan
+  speed_mm_s: 350
+  power_pct: 20
+  interval_mm: 0.0635
+  note: CeraKote H-190 Armor Black on 410 Stainless
+
+- name: Marking Compound Al
+  kind: scan
+  speed_mm_s: 30
+  power_pct: 70
+  interval_mm: 0.0635
