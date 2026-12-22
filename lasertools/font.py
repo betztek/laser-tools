@@ -44,6 +44,7 @@ GLYPHS: dict[str, tuple[float, list[list[tuple[float, float]]]]] = {
     "R": (4, [[(0, 0), (0, 6), (4, 6), (4, 3), (0, 3), (4, 0)]]),
     "S": (4, [[(4, 6), (0, 6), (0, 3), (4, 3), (4, 0), (0, 0)]]),
     "T": (4, [[(0, 6), (4, 6)], [(2, 6), (2, 0)]]),
+    "U": (4, [[(0, 6), (0, 0), (4, 0), (4, 6)]]),
     "W": (4, [[(0, 6), (1, 0), (2, 3), (3, 0), (4, 6)]]),
     "X": (4, [[(0, 0), (4, 6)], [(0, 6), (4, 0)]]),
 }
@@ -56,7 +57,7 @@ def text_width(text: str, height: float) -> float:
     return (sum(widths) + _GAP * (len(widths) - 1)) * u if widths else 0.0
 
 
-def text(s: str, x: float, y: float, height: float) -> Drawing:
+def text(s: str, x: float, y: float, height: float, layer: str = ETCH) -> Drawing:
     """Filled label with the centre lines of its strokes starting at x, y.
 
     The outline reaches STROKE * height / 2 beyond the stroke centre lines.
@@ -72,16 +73,21 @@ def text(s: str, x: float, y: float, height: float) -> Drawing:
         for stroke in glyph:
             strokes.append([(cx + px * u, y + py * u) for px, py in stroke])
         cx += (w + _GAP) * u
+    return thick(strokes, STROKE * height, layer)
+
+
+def thick(strokes: list[list[tuple[float, float]]], width: float, layer: str = ETCH) -> Drawing:
+    """Strokes thickened to `width` and merged into filled outlines."""
     d = Drawing()
     if not strokes:
         return d
     # Round caps and joins: mitres spike at sharp angles (K, R, the slashed 0).
     # Three segments per quarter circle keeps the vertex count low.
-    ink = MultiLineString(strokes).buffer(STROKE * height / 2, quad_segs=3, cap_style="round", join_style="round")
+    ink = MultiLineString(strokes).buffer(width / 2, quad_segs=3, cap_style="round", join_style="round")
     ink = unary_union(ink)
     polys = [ink] if isinstance(ink, Polygon) else list(ink.geoms)
     for poly in sorted(polys, key=lambda p: p.bounds):
         for ring in [poly.exterior, *poly.interiors]:
             pts = [(round(px, 4), round(py, 4)) for px, py in ring.coords[:-1]]
-            d.add(ETCH, pts, closed=True)
+            d.add(layer, pts, closed=True)
     return d

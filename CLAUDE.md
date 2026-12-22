@@ -66,9 +66,14 @@ Checks pass before a PR is marked ready.
 - boxes.py is pinned to a commit in requirements.txt (no usable PyPI release).
   Its `burn` is kerf / 2 (boxes.py usermanual, "burn").
 - DXF colours, repo-wide (owner, 2026-12-21): black (ACI 7) cut, red (ACI 1) engrave,
-  blue (ACI 5) score. RDWorks makes one layer per colour. Labels are filled
-  outlines so a scan layer can engrave them. Writers: `lasertools/drawing.py`,
-  `boxgen/build.py`.
+  blue (ACI 5) score, purple (ACI 6) operator notes that are never burned.
+  RDWorks makes one layer per colour. Labels are filled outlines so a scan
+  layer can engrave them. Writers: `lasertools/drawing.py`, `boxgen/build.py`.
+- Notes (flute or grain direction, `lasertools/notes.py`) go below the parts and
+  inside their left and right extents, never above or beside them: RDWorks counts
+  them in the job bounds even with output off, and the origin is usually an
+  upper corner (owner, 2026-12-22). A note takes about 0.5 in (12 mm) below the
+  parts, so a full 20 x 14 in sheet must leave that free at the bottom.
 - Internal units are mm (boxes.py and RDWorks use mm). Docs: imperial with metric
   in parentheses, never inside code blocks.
 - RDWorks presets: edit `rdworks/presets.yaml`, never `Param.lib`; then `python -m lasertools presets-build`.
