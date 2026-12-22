@@ -1,7 +1,8 @@
 # Materials
 
 One YAML file per material and stock thickness. Each file holds the measured
-stock thickness, the RDWorks layer settings that worked, every kerf and fit
+stock thickness, the names of the RDWorks presets to load (their speed and power
+live in [`rdworks/presets.yaml`](../rdworks/presets.yaml)), every kerf and fit
 test run, and the values to use in boxes.py.
 
 Values are in mm, mm/s and %, the units RDWorks and boxes.py use.

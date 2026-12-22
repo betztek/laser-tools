@@ -71,7 +71,10 @@ Checks pass before a PR is marked ready.
   `boxgen/build.py`.
 - Internal units are mm (boxes.py and RDWorks use mm). Docs: imperial with metric
   in parentheses, never inside code blocks.
-- Test results go in `materials/<material>.yaml`, settings as entered in RDWorks.
+- RDWorks presets: edit `rdworks/presets.yaml`, never `Param.lib`; then `python -m lasertools presets-build`.
+  Independent output stays off on all presets (owner, 2026-12-22).
+- Test results go in `materials/<material>.yaml`: each run with the settings as entered in
+  RDWorks. The settings to use live in the preset; the record only names it.
   Keep failed runs. Owner answers that matter later go in a file, marked `(owner, YYYY-MM-DD)`.
 - Never guess machine or RDWorks behaviour. Cite the source or mark it assumed.
 - Blocked network request: report the domain and ask the owner to allowlist it.
@@ -93,6 +96,8 @@ item updates it in the same commit. Keep it under about 100 lines.
 
 ## Environment quirks
 
+- `rectpack` fails to build with the cloud image's system Python 3.13. Use a 3.12 venv, as in CI:
+  `uv venv -p /usr/bin/python3.12 /tmp/v && uv pip install -p /tmp/v/bin/python -r requirements.txt`.
 - `gh pr …` and other GraphQL `gh` commands are refused in cloud sessions. Use `gh api` (REST).
 - Python Playwright isn't installed; the Node one is (`require('playwright')`).
 - cdn.jsdelivr.net is blocked, so the viewer's three.js can't load in a headless check.

@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 ## Now
 
@@ -15,7 +15,8 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
       `materials/cardboard-single-wall.yaml`.
 - [ ] Regenerate the cardboard fit sheet at the measured thickness, burns centred
       on kerf / 2; owner cuts it; record the chosen burn.
-- [ ] Commit the RDWorks parameter library once received and checked (`rdworks/`).
+- [ ] RDWorks presets: apply the owner's other changes; merge duplicates if wanted
+      (Acrylic Cut = Wood Cut, Eurobirch Cut = 1/8 Eurobirch Cut).
 - [ ] Next materials after cardboard: owner to name them.
 - [ ] Card tray: once thickness and kerf are measured, set them in `boxgen/regen.py`,
       run `python -m boxgen.regen`, then the owner cuts it.
@@ -24,19 +25,22 @@ at the 0.19 in placeholder, with a 3D viewer; not cut yet.
 
 ## Blocked
 
-- RDWorks library file: waiting on the owner to find and send it (`rdworks/README.md`).
+Nothing.
 
 ## Owner
 
 - [ ] Measure cardboard thickness with calipers at 3 to 4 spots and send it.
 - [ ] Cut the kerf sheet (`docs/kerf-and-fit-tests.md` §1). Send square part, hole
       and comb gap readings, plus the RDWorks speed / min power / max power / passes used.
-- [ ] Find the RDWorks library file (steps in `rdworks/README.md`) and send it.
+- [ ] RDWorks presets (`rdworks/README.md`): load the new `Param.lib`; confirm Independent
+      output was ticked on Wood Engrave Vector and Anodized Al before; say whether
+      Fabric and Felt should have output off.
 - [ ] Repo settings → General: turn on "Automatically delete head branches", turn off
       squash and rebase merging.
 
 ## Done (recent)
 
+- 2026-12-22 RDWorks library in as `rdworks/presets.yaml`, with build, import and diff; independent output off.
 - 2026-12-21 Card tray: 39 mm slots, tagged clipped-tab dividers alternating with stock ones, lid skirt covers finger notches.
 - 2026-12-21 Card tray from DividerTray (tagged dividers), packed DXFs, 3D assembly viewer.
 - 2026-12-21 Kerf/fit generators, cardboard first-pass files, material records.

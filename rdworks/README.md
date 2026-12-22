@@ -1,36 +1,65 @@
 # RDWorks presets
 
-RDWorks V8 keeps saved layer settings in its **Parameter Library** (layer
-parameters dialog → Parameter Library: save the current layer's settings
-under a name, or load a saved set; RDWorks V8.01.19 user manual §4.10.2).
+The saved layer settings from the RDWorks V8 **Parameter Library** (layer
+parameters dialog → Parameter Library).
 
-## Where the file is
+| File | What it is |
+|---|---|
+| `presets.yaml` | The source. Edit this one. |
+| `Param.lib` | Built from it, for RDWorks. Don't edit by hand. |
+| `Param.original.lib` | The owner's library as received 2026-12-22, untouched. |
 
-Not confirmed on this machine. What is known:
+## Change something
 
-- The library is a file in the RDWorks install folder, not in your user
-  profile. The LaserUser/RDWorksLab forum has a thread on it titled
-  "Parameter Library and Param.lib files" (assumed name: `Param.lib`; the
-  thread could not be read from here).
-- Default install folders: `C:\RDWorksV8\` or
-  `C:\Program Files (x86)\RDWorksV8\` (assumed, varies by installer).
+1. Edit `presets.yaml`.
+2. `python -m lasertools presets-build` writes `Param.lib`. It refuses unknown
+   fields, bad power ranges and duplicate names.
+3. `python -m lasertools presets-diff rdworks/Param.original.lib` lists every changed key.
 
-To find it for certain:
+If presets were changed in RDWorks instead, get its `Param.lib`, then
+`presets-diff <old> <new>` to review and `presets-import <new>` to take it over.
+Import rewrites the whole preset list, so comments inside the list are lost.
 
-1. In RDWorks, open any layer's parameters, open the Parameter Library, and
-   save a throwaway entry.
-2. In File Explorer, open the RDWorks install folder (right-click the RDWorks
-   shortcut → Open file location), sort by **Date modified**, newest first.
-3. The file that just changed is the library. Send it (zip it if the chat
-   won't take the extension), plus the full folder path.
+## Load it into RDWorks
 
-## What gets committed
+Close RDWorks, rename its current `Param.lib` as a backup, copy the new one in
+its place, start RDWorks. Not yet tried on this machine. The folder is assumed
+to be the RDWorks install folder: right-click the shortcut → Open file location.
 
-`rdworks/` holds the library file once it has been checked for anything
-that should not be public (machine serials, names, vendor-supplied files
-that are not ours to share). The settings themselves are also copied, in
-readable form, into the material files in `materials/`, because the library
-format is binary or undocumented (assumed until the file is seen).
+## File format
 
-Treat the library in git as a backup and history, not the source of truth:
-RDWorks only reads its own copy.
+Worked out from the owner's file; RDWorks does not document it.
+
+- Plain ASCII text, CRLF line ends. One `[preset name]` section per preset, a
+  `Key=Value` line per setting, a blank line after each section.
+- Numbers have six decimals, flags are `Yes`/`No`, a few choices are bare integers.
+- Units: mm, mm/s, %.
+- `COM_Type` and `COM_WorkType` decide which keys follow: `Cut_*` for a cut,
+  `Eng_*` and `EngCut_*` for a scan. Image scans have three extra keys and
+  a different key order.
+
+| `presets.yaml` | RDWorks key | Meaning |
+|---|---|---|
+| `kind` | `COM_Type`, `COM_WorkType` | `cut`, `scan` (vector shapes) or `scan_bmp` (images) |
+| `note` | `Note` | Description |
+| `output` | `COM_Output` | Layer output on/off (assumed) |
+| `speed_mm_s` | `COM_Speed` | Speed |
+| `power_pct` | `COM_Pmin1`, `COM_Pmax1` | Min and max power, laser 1 |
+| `air` | `COM_Blow` | Blowing (air assist) |
+| `interval_mm` | `Eng_Space` | Scan line spacing |
+| `independent_output` | `Eng_OptMode` | Scans each object separately (key assumed, see below) |
+| `output_direct` | `Eng_OptDirect` | Output direct (assumed) |
+| `negative_engrave` | `Eng_Invert` | Negative engrave (assumed) |
+| `optimized_scan` | `Eng_EnOptim` | Optimized scan (assumed) |
+| `through_mode` | `Cut_ThroughMode` | Through mode; 1 on Pine Vector, Fabric and Felt (assumed on) |
+
+Any other key can be set per preset under `raw:`, by its RDWorks name.
+`Eng_Type` is probably the scan mode; what 1 and 3 stand for is not known.
+
+**Independent output.** It is an option on scan layers that treats each object
+separately ([Dallas Makerspace](https://talk.dallasmakerspace.org/t/a-tip-on-making-the-thunder-laser-faster-for-rastering/30905)).
+No source names its key. `Eng_OptMode` is picked by elimination: it is on every scan
+preset, and no other unexplained scan flag varies. It was `Yes` on
+Wood Engrave Vector and Anodized Al only. To confirm: with the original library,
+those two show the box ticked in RDWorks and the other scan presets don't.
+Off on all presets (owner, 2026-12-22).

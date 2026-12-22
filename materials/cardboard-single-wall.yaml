@@ -6,24 +6,17 @@ thickness:
   measured_mm: null     # calipers, average of several spots
   measured_on: null     # YYYY-MM-DD
 
-# Layer settings that worked, as entered in RDWorks layer parameters.
+# What to load in RDWorks: preset names from rdworks/presets.yaml, which holds the
+# speed, power, air and interval. Only what a preset can't hold is written here.
 settings:
   cut:
-    speed_mm_s: null
-    power_min_pct: null
-    power_max_pct: null
+    preset: null        # e.g. Cardboard Cut
     passes: 1
-    air: true
     focus_note: ""      # e.g. focus on surface, or 1 mm into stock
   score:                # light cut for labels and fold lines
-    speed_mm_s: null
-    power_min_pct: null
-    power_max_pct: null
+    preset: null
   engrave:              # scan
-    speed_mm_s: null
-    power_min_pct: null
-    power_max_pct: null
-    interval_mm: null
+    preset: null
 
 # Newest last. Keep failed runs: they say what not to try.
 kerf_tests: []
