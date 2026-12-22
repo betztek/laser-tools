@@ -54,8 +54,13 @@ fit_tests:
   - date: 2026-12-22
     file: cut-files/cardboard/fit-test-t4.19.dxf
     burns_mm: [0.07, 0.10, 0.13, 0.16, 0.19, 0.22]
-    results: {fingers: {}, slot: {}}
-    notes: "Generated; not cut yet."
+    settings: {speed_mm_s: 30, power_pct: 70, passes: 1}
+    results:
+      fingers: {0.13: best}
+      slot: {0.07: good, 0.10: good, 0.13: a touch tight, maybe crushing}
+    notes: >-
+      All slots had some friction (owner, 2026-12-22). Flute direction not
+      confirmed; the sheet asked for horizontal.
 #  - date: YYYY-MM-DD
 #    file: cut-files/<material>/fit-test-t<thickness>.dxf
 #    results:            # burn_mm: falls out | slides | snug | press | won't go
@@ -65,8 +70,8 @@ fit_tests:
 
 # What to put in boxes.py for this stock.
 boxes_py:
-  thickness_mm: null
-  burn_mm: null
-  fit: ""               # what that burn gives, e.g. press fit, no glue
+  thickness_mm: 4.19
+  burn_mm: 0.13         # finger joints (owner fit test, 2026-12-22)
+  fit: "Finger joints snug at 0.13. Slots for the board's own thickness fit best at 0.07 to 0.10; use about 0.15 mm extra slack for slots that must slide."
 
 notes: ""
