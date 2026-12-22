@@ -86,16 +86,23 @@ file. Engraving is red (repo convention, owner, 2026-12-21). In RDWorks, use
 inner-first cut ordering. Parts are packed onto 20 x 14 in
 sheets with a 5 mm (0.2 in) margin.
 
-**Flute direction.** Every sheet has one flute direction for corrugated
-board, and parts are turned to match: walls and lid sides with flutes
-vertical (against crushing, and stiff strips between the divider slots),
-dividers with flutes tab to tab (they span the row and take the cards' push),
-bottom and lid top either way. The packer tries flutes left-to-right and
-front-to-back on the bed and keeps the one with fewer sheets (now front to
-back, 3 sheets). Each sheet has a purple (ACI 6, `NOTE` layer) "FLUTES"
-arrow below the parts, never wider than them, so it doesn't move an
+**Pieces and flute direction.** The parts are laid out onto the owner's
+pieces cut from a 32 x 36 in sheet (owner, 2026-12-22), 5 mm (0.2 in) from
+the piece edges and 3 mm apart:
+
+| File | Piece, flutes on the bed | Parts |
+|---|---|---|
+| `card-tray-graphics.dxf` | 19.5 x 14 in, front to back | lid top, Front (both get graphics), lid left and right, Back, one sidepiece |
+| `card-tray-plain.dxf` | 19.5 x 14 in, front to back | Bottom, lid front and back, three sidepieces |
+| `card-tray-dividers.dxf` | 17 x 12.5 in, left to right | all 9 dividers |
+
+Walls and lid sides have flutes vertical (against crushing, and stiff strips
+between the divider slots), dividers have them tab to tab (they span the row
+and take the cards' push), and the bottom and lid top go either way. Each file
+has a purple (ACI 6, `NOTE` layer) "FLUTES" arrow in a free gap low on the
+piece, never beyond the parts' left, right or top edges, so it doesn't move an
 upper-corner origin. Set the purple layer's output off in RDWorks
-(owner, 2026-12-22). Whether RDWorks imports R12 polylines
+(owner, 2026-12-22). `--layout auto` packs onto full 20 x 14 in sheets instead. Whether RDWorks imports R12 polylines
 cleanly is assumed, not yet confirmed. Kerf is a parameter: boxes.py's burn
 is kerf / 2.
 

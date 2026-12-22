@@ -209,3 +209,84 @@ def flutes(name: str):
     if "ivider" in name:
         return "x"
     return "y"
+
+
+IN = 25.4
+MARGIN, GAP = 5.0, 3.0  # mm from the piece edge, and between parts
+
+# The owner's pieces cut from a 32 x 36 in sheet, (w, h) as they lie on the
+# bed, with the flute direction on the bed (owner, 2026-12-22). Front and lid
+# top share a piece because both get graphics; the dividers get their own.
+PIECES = {
+    "graphics": ((19.5 * IN, 14 * IN), "vertical"),
+    "plain": ((19.5 * IN, 14 * IN), "vertical"),
+    "dividers": ((17 * IN, 12.5 * IN), "horizontal"),
+}
+
+
+def layout(gen, chosen):
+    """Fixed placement onto PIECES, or None to let build() pack sheets itself.
+
+    Returns [{"name", "size", "flutes", "parts": [(wall, x, y, turned)], "note"}],
+    x, y the lower left of each part's cut outline in piece mm; "note" is
+    "below" or a free box (x0, y0, x1, y1) for the purple FLUTES note.
+    Graphics: lid sides stacked under the lid top, Front and Back beside the
+    lid sides, one sidepiece beside the lid top. Plain: lid front and back
+    under the Bottom, three sidepieces beside them. Dividers: a grid.
+    """
+    from ..build import part_size, turned_for
+
+    if options.get("layout") != "pieces":
+        return None
+    flute_axis = flutes
+    w = dict(chosen)
+    g = GAP
+
+    def sheet(name, items, note):
+        (pw, ph), flutes = PIECES[name]
+        parts = []
+        for label, x, y in items:
+            parts.append((w[label], MARGIN + x, MARGIN + y, turned_for(flute_axis(label), flutes)))
+        for (wall, x, y, t), (label, _, _) in zip(parts, items):
+            sw, sh = part_size(wall, t)
+            if x + sw > pw - MARGIN + 1e-6 or y + sh > ph - MARGIN + 1e-6:
+                raise ValueError(f"{label} doesn't fit the {name} piece")
+        if note != "below":
+            note = tuple(v + MARGIN for v in note)
+        return {"name": name, "size": (pw, ph), "flutes": flutes, "parts": parts, "note": note,
+                "labels": [label for label, _, _ in items]}
+
+    def size(label, flutes):
+        return part_size(w[label], turned_for(flute_axis(label), flutes))
+
+    sides = sorted((l for l in w if l.startswith("Sidepiece")), key=lambda l: int(l.split()[-1]))
+    out = []
+    # graphics
+    lw, lh = size("lid left", "vertical")
+    tw, th = size("lid top", "vertical")
+    fw, fh = size("Front", "vertical")
+    items = [("lid left", 0, 0), ("lid right", 0, lh + g), ("lid top", 0, 2 * (lh + g)),
+             ("Front", lw + g, 0), ("Back", lw + g, fh + g)]
+    if len(sides) > 3:
+        items.append((sides[3], tw + g, 2 * (fh + g)))
+    # free strip between the lid top and Back, above the lid sides
+    out.append(sheet("graphics", items, (tw + g, 2 * (lh + g) + g, lw, 2 * (fh + g) - g)))
+    # plain
+    bw, bh = size("Bottom", "vertical")
+    fw2, fh2 = size("lid front", "vertical")
+    col = max(bw, fw2) + g
+    items = [("lid front", 0, 0), ("lid back", 0, fh2 + g), ("Bottom", 0, 2 * (fh2 + g))]
+    sh = size(sides[0], "vertical")[1] if sides else 0
+    items += [(s_, col, i * (sh + g)) for i, s_ in enumerate(sides[:3])]
+    # free strip between the Bottom and the sidepieces
+    out.append(sheet("plain", items, (bw + g, 2 * (fh2 + g) + g, col - g, 2 * (fh2 + g) + bh - g)))
+    # dividers: rows of as many as fit, lifted to leave room for the note below
+    divs = [l for l in w if "ivider" in l]
+    if divs:
+        dw, dh = size(divs[0], "horizontal")
+        (pw, _), _ = PIECES["dividers"]
+        per = max(1, int((pw - 2 * MARGIN + g) // (dw + g)))
+        lift = 13.0
+        items = [(l, (i % per) * (dw + g), lift + (i // per) * (dh + g)) for i, l in enumerate(divs)]
+        out.append(sheet("dividers", items, "below"))
+    return out
