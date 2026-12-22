@@ -10,7 +10,7 @@ thickness:
 # speed, power, air and interval. Only what a preset can't hold is written here.
 settings:
   cut:
-    preset: null        # e.g. Cardboard Cut
+    preset: "Cardboard Cut"  # 30 mm/s at 70% cut through (owner, 2026-12-22)
     passes: 1
     focus_note: ""      # e.g. focus on surface, or 1 mm into stock
   score:                # light cut for labels and fold lines
@@ -19,7 +19,21 @@ settings:
     preset: null
 
 # Newest last. Keep failed runs: they say what not to try.
-kerf_tests: []
+kerf_tests:
+  - date: 2026-12-22
+    file: cut-files/kerf-test.dxf
+    settings: {speed_mm_s: 40, power_pct: 30, passes: 1}
+    result: did not cut through
+    notes: "Owner: may have needed 2 passes, not tested (owner, 2026-12-22)."
+  - date: 2026-12-22
+    file: cut-files/kerf-test.dxf
+    settings: {speed_mm_s: 30, power_pct: 70, passes: 1}
+    result: cut through
+    square_part_mm: null
+    square_hole_mm: null
+    comb_gap_mm: null
+    kerf_mm: null
+    notes: "Square cut cleanly. Comb being recut; readings to follow (owner, 2026-12-22)."
 #  - date: YYYY-MM-DD
 #    file: cut-files/kerf-test.dxf
 #    settings: {speed_mm_s: , power_min_pct: , power_max_pct: , passes: }
