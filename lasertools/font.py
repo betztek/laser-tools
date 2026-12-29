@@ -14,7 +14,7 @@ from .drawing import ETCH, Drawing
 # Stroke width as a fraction of text height.
 STROKE = 0.14
 
-_BOX = [(0, 0), (4, 0), (4, 6), (0, 6), (0, 0)]
+_BOX: list[tuple[float, float]] = [(0, 0), (4, 0), (4, 6), (0, 6), (0, 0)]
 GLYPHS: dict[str, tuple[float, list[list[tuple[float, float]]]]] = {
     "0": (4, [_BOX, [(0, 0), (4, 6)]]),
     "1": (4, [[(1, 5), (2, 6), (2, 0)], [(1, 0), (3, 0)]]),
@@ -85,7 +85,7 @@ def thick(strokes: list[list[tuple[float, float]]], width: float, layer: str = E
     # Three segments per quarter circle keeps the vertex count low.
     ink = MultiLineString(strokes).buffer(width / 2, quad_segs=3, cap_style="round", join_style="round")
     ink = unary_union(ink)
-    polys = [ink] if isinstance(ink, Polygon) else list(ink.geoms)
+    polys = [ink] if isinstance(ink, Polygon) else list(ink.geoms)  # pyright: ignore[reportAttributeAccessIssue]
     for poly in sorted(polys, key=lambda p: p.bounds):
         for ring in [poly.exterior, *poly.interiors]:
             pts = [(round(px, 4), round(py, 4)) for px, py in ring.coords[:-1]]

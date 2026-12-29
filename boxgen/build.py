@@ -33,8 +33,8 @@ def _pack(boxes_, turn, W, H, gap, rotation):
         if turn[i]:
             bw, bh = bh, bw
         pk.add_rect(bw + gap, bh + gap, rid=i)
-    pk.add_bin(W, H, count=float("inf"))
-    pk.pack()
+    pk.add_bin(W, H, count=float("inf"))  # pyright: ignore[reportArgumentType]
+    pk.pack()  # pyright: ignore[reportAttributeAccessIssue]
     return pk.rect_list()
 
 
@@ -248,7 +248,8 @@ def build(generator_cls, args, kerf_mm: float, out_dir: Path, name: str, asm, me
 
     # Pass 1: cut files, kerf-compensated.
     gen, walls, sheet, svg = capture.run(generator_cls, args + ["--burn", str(burn)])
-    svg = svg.getvalue() if hasattr(svg, "getvalue") else svg
+    assert svg is not None
+    svg = svg if isinstance(svg, bytes) else svg.getvalue()
     # Drop boxes.py's creation timestamps so regenerated files are byte-identical.
     svg = re.sub(rb"Creation date: [^\n<]*", b"", svg)
     svg = re.sub(rb"<dc:date>[^<]*</dc:date>", b"", svg)

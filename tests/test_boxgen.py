@@ -15,6 +15,7 @@ import json
 import ezdxf
 import numpy as np
 import pytest
+from ezdxf.entities import Polyline
 from shapely.geometry import LineString, Polygon
 
 from boxgen import check, make_cardbox, make_divider_tray
@@ -42,6 +43,7 @@ def _dxf_parts(path):
     doc = ezdxf.readfile(path)
     out = []
     for e in doc.modelspace():
+        assert isinstance(e, Polyline)
         pts = np.array([(v.dxf.location.x, v.dxf.location.y) for v in e.vertices])
         out.append((e.dxf.layer, e.is_closed, pts))
     return out
@@ -84,7 +86,7 @@ def test_flutes_locked_per_sheet_with_a_purple_note(tmp_path, layout):
         # Purple note: NOTE layer, colour 6, inside the parts' left and right
         # extents and never above them (origin at an upper corner, owner 2026-12-22).
         doc = ezdxf.readfile(f)
-        notes = [e for e in doc.modelspace() if e.dxf.layer == "NOTE"]
+        notes = [e for e in doc.modelspace() if isinstance(e, Polyline) and e.dxf.layer == "NOTE"]
         assert notes and all(e.dxf.color == 6 for e in notes)
         npts = np.vstack([[(v.dxf.location.x, v.dxf.location.y) for v in e.vertices] for e in notes])
         cut = np.vstack(outer)

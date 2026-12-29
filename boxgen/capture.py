@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 from affine import Affine
 
@@ -32,7 +33,7 @@ class Wall:
     y: float
     edges: str
     matrix: Affine  # wall-local (inner-rect origin) -> sheet
-    part: object = None
+    part: Any = None
     # wall-local (points, closed, kind) for every non-annotation path
     paths: list[tuple[list[tuple[float, float]], bool, str]] = field(default_factory=list)
 

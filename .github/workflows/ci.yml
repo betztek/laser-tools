@@ -12,6 +12,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python -m pyright
       - run: python -m pytest -q
   ci-ok:
     needs: [test]
