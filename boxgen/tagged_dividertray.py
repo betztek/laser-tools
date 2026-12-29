@@ -56,6 +56,11 @@ class TagNotchesEdge(dt.DividerNotchesEdge):
 class TaggedDividerTray(dt.DividerTray):
     """Divider tray - rows and dividers, dividers with a label tag"""
 
+    # Set by boxes.py from the command line.
+    tag_h: float
+    Divider_play: float
+    Slot_depth: float
+
     def __init__(self) -> None:
         super().__init__()
         self.argparser.add_argument("--tag_h", type=float, default=15.875,

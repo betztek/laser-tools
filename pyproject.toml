@@ -16,3 +16,10 @@ packages = ["lasertools", "boxgen", "boxgen.assemblies", "boxgen.generators"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+include = ["boxgen", "lasertools", "tests"]
+typeCheckingMode = "basic"
+pythonVersion = "3.12"
+# ezdxf re-exports its API (new, readfile, options) without marking it public.
+reportPrivateImportUsage = false

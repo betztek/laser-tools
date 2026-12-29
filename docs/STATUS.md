@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-22
+Updated: 2026-12-29
 
 ## Now
 
@@ -32,6 +32,7 @@ Nothing.
 
 ## Done (recent)
 
+- 2026-12-29 Pyright (basic mode) runs in CI as part of `ci-ok`; 39 errors cleared, no cut file changed.
 - 2026-12-22 Card tray dividers split onto two pieces: 10 stock, 12 tagged (spares included).
 - 2026-12-22 Card tray laid out onto the owner's three cardboard pieces (graphics, plain, dividers).
 - 2026-12-22 Card tray regenerated for measured cardboard; flute direction locked per sheet, purple FLUTES note.

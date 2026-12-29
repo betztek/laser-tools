@@ -2,18 +2,18 @@
 docs/kerf-and-fit-tests.md, not from the code's output."""
 import pytest
 
-from lasertools.geometry import offset_rectilinear, parse_length, polygon_area
+from lasertools.geometry import Point, offset_rectilinear, parse_length, polygon_area
 
 
 def test_offset_square_grows_by_burn_each_side():
-    sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
+    sq: list[Point] = [(0, 0), (10, 0), (10, 10), (0, 10)]
     out = offset_rectilinear(sq, 0.5)
     assert out == [(-0.5, -0.5), (10.5, -0.5), (10.5, 10.5), (-0.5, 10.5)]
 
 
 def test_offset_concave_notch_narrows():
     # 30 wide plate, 10 tall, with a 10 wide x 4 deep notch in the top middle.
-    poly = [(0, 0), (30, 0), (30, 10), (20, 10), (20, 6), (10, 6), (10, 10), (0, 10)]
+    poly: list[Point] = [(0, 0), (30, 0), (30, 10), (20, 10), (20, 6), (10, 6), (10, 10), (0, 10)]
     out = offset_rectilinear(poly, 1)
     # Notch walls move inward by 1 each: notch is 8 wide, floor drops by 1 to y=7? no:
     # the floor is an outward-facing (upward) edge, so it moves up to y=7, and
@@ -22,7 +22,7 @@ def test_offset_concave_notch_narrows():
 
 
 def test_offset_clockwise_input_is_handled():
-    sq_cw = [(0, 0), (0, 10), (10, 10), (10, 0)]
+    sq_cw: list[Point] = [(0, 0), (0, 10), (10, 10), (10, 0)]
     out = offset_rectilinear(sq_cw, 1)
     assert sorted(out) == sorted([(-1, -1), (-1, 11), (11, 11), (11, -1)])
 

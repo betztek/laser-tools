@@ -3,6 +3,7 @@
 ezdxf==1.4.5
 pyyaml==6.0.3
 pytest==8.4.2
+pyright==1.1.414
 # Box generator (boxgen/) and its 3D checks. boxes.py has no usable PyPI
 # release, so it is pinned to a commit (GPL-3.0, used as a library, not copied).
 boxes @ git+https://github.com/florianfesti/boxes@b437271f600fda7590102f0224b1d4b9eefcf1d6

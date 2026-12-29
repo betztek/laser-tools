@@ -5,6 +5,8 @@ every key RDWorks writes, in its order, so no key list is needed here.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import yaml
 
 MODES = {"cut": ("Vector", "Cut"), "scan": ("Vector", "Scan"), "scan_bmp": ("Bmp", "Scan")}
@@ -74,7 +76,7 @@ def _keys(preset: dict, template: dict) -> dict[str, str]:
         if field not in rest:
             raise PresetError(f"{field} is missing")
     power = rest.pop("power_pct")
-    overrides = dict(zip(POWER, power if isinstance(power, list) else (power, power), strict=True))
+    overrides: dict[str, Any] = dict(zip(POWER, power if isinstance(power, list) else (power, power), strict=True))
     overrides.update(rest.pop("raw", {}))
     for field, value in rest.items():
         if field not in FIELDS:
@@ -142,7 +144,10 @@ def import_lib(data: bytes, source: str) -> str:
         raw = {}
         for key, value in values.items():
             if value != template[key]:
-                (preset if key in names else raw)[names.get(key, key)] = value
+                if key in names:
+                    preset[names[key]] = value
+                else:
+                    raw[key] = value
         presets.append(preset | ({"raw": raw} if raw else {}))
     body = "\n".join(yaml.safe_dump([p], sort_keys=False, default_flow_style=False, width=200) for p in presets)
     text = source[:source.index("\n" + HEADER_END) + 1] + HEADER_END + body

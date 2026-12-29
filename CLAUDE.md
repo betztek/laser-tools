@@ -40,6 +40,7 @@ viewer, checks) is fine.
 ```
 pip install -r requirements.txt       # the SessionStart hook does this
 python -m pytest -q
+python -m pyright                     # type check, basic mode; part of ci-ok
 python -m lasertools.regen            # rewrite committed cut files after a generator change
 python -m lasertools --help
 python -m boxgen.regen                # rewrite cut-files/card-tray/ after a boxgen or viewer change
@@ -60,6 +61,9 @@ Checks pass before a PR is marked ready.
   in the PR what changed in the files and why.
 - `tests/test_boxgen_files.py` does the same for `cut-files/card-tray/`
   (DXFs, model JSON, standalone `viewer.html`); fix with `python -m boxgen.regen`.
+- Types: Pyright, basic mode (`pyproject.toml`), 0 errors. Fix the type before reaching for an
+  ignore; an ignore names its rule. Strict only for a file where it is cheap, never repo-wide:
+  boxes.py has no type information (owner, 2026-12-29).
 - boxgen: a new box design needs a 3D placement for every wall in
   `boxgen/assemblies/`, and a test that `check.overlaps` is empty. The overlap
   check is what proves a placement right; a picture alone isn't enough.
@@ -103,6 +107,7 @@ item updates it in the same commit. Keep it under about 100 lines.
 
 - `rectpack` fails to build with the cloud image's system Python 3.13. Use a 3.12 venv, as in CI:
   `uv venv -p /usr/bin/python3.12 /tmp/v && uv pip install -p /tmp/v/bin/python -r requirements.txt`.
+  Put `/tmp/v/bin` first on `PATH`: Pyright looks up packages through the `python` it finds there.
 - `gh pr …` and other GraphQL `gh` commands are refused in cloud sessions. Use `gh api` (REST).
 - Python Playwright isn't installed; the Node one is (`require('playwright')`).
 - cdn.jsdelivr.net is blocked, so the viewer's three.js can't load in a headless check.
